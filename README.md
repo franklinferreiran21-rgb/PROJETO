@@ -60,3 +60,14 @@ A estrutura está organizada, mas o jogo ainda é uma fundação técnica: o ren
 
 ## Compilação
 Importe o repositório como projeto Android Gradle no JStudio IDE, com Android SDK instalado, sincronize o Gradle e compile o módulo `app`. A configuração atual usa compile SDK 35 e mínimo Android 6.0 (API 23).
+
+## Autenticação e banco de dados
+
+O login/cadastro Android usa uma API Cloudflare Workers conectada ao D1. A configuração e as rotas estão documentadas em [cloudflare/README.md](cloudflare/README.md), e a migração do banco está em [cloudflare/migrations/0001_auth.sql](cloudflare/migrations/0001_auth.sql).
+
+- API: `https://tironoalvo-auth.franklinferreiran21.workers.dev`
+- Worker: `tironoalvo-auth`
+- Banco D1: `tironoalvo-auth`
+- Cliente Android: `app/src/main/java/com/Tironoalvo/game/auth/`
+
+O token de sessão é protegido localmente pelo Android Keystore. O teste final de cadastro/login deve ser feito no aparelho após atualizar o projeto no JStudio.
