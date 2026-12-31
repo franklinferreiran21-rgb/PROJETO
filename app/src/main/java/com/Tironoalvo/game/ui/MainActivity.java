@@ -198,7 +198,7 @@ public class MainActivity extends Activity {
     private Button actionButton(String text, boolean primary) {
         Button button = new Button(this);
         button.setText(text);
-        button.setTextAllCaps(false);
+        button.setAllCaps(false);
         button.setTextSize(14);
         button.setTypeface(Typeface.DEFAULT_BOLD);
         button.setTextColor(white);
