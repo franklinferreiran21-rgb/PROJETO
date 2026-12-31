@@ -56,6 +56,7 @@ async function readBody(request) {
 }
 async function rateLimit(request, env, username) {
   const now = Math.floor(Date.now() / 1000);
+  await env.AUTH_DB.prepare("DELETE FROM auth_limits WHERE window_start < ?").bind(now - 86400).run();
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
   const keys = [
     ["ip:" + await sha256(ip), 15],
@@ -78,6 +79,7 @@ async function issueSession(env, userId) {
   crypto.getRandomValues(raw);
   const token = b64url(raw);
   const now = Math.floor(Date.now() / 1000);
+  await env.AUTH_DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now).run();
   await env.AUTH_DB.prepare(
     "INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)"
   ).bind(await sha256(token), userId, now + SESSION_SECONDS, now).run();
