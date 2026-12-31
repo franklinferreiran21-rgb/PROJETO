@@ -75,6 +75,33 @@ public final class AuthClient {
         }, "auth-request").start();
     }
 
+    public static void verifySession(String token, Callback callback) {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL(BASE_URL + "/me");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(15000);
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                connection.setRequestProperty("Accept", "application/json");
+                int status = connection.getResponseCode();
+                if (status == 200) {
+                    postSuccess(callback, token);
+                } else if (status == 401) {
+                    postError(callback, "SESSION_INVALID");
+                } else {
+                    postError(callback, "Não foi possível validar a sessão agora.");
+                }
+            } catch (Exception error) {
+                postError(callback, "Sem conexão para validar a sessão.");
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "session-check").start();
+    }
+
     private static void postSuccess(Callback callback, String token) {
         new Handler(Looper.getMainLooper()).post(() -> callback.onSuccess(token));
     }
