@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
         joystick.setListener((x, y) -> game.setMovement(x, y));
 
         // Arrastar no lado direito da tela gira a câmera.
-        root.setOnTouchListener(new View.OnTouchListener() {
+        game.setOnTouchListener(new View.OnTouchListener() {
             float lastX, lastY;
             boolean tracking;
             @Override public boolean onTouch(View v, MotionEvent e) {
