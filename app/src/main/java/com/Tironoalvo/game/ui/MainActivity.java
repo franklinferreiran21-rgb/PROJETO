@@ -20,11 +20,11 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.Tironoalvo.game.auth.AuthClient;
 import com.Tironoalvo.game.game.GameSurface;
 import com.Tironoalvo.game.input.JoystickView;
 
 public class MainActivity extends Activity {
-    private static final String USERS_FILE = "/storage/emulated/0/users.json";
     private FrameLayout root;
     private GameSurface game;
     private int white = Color.WHITE;
@@ -132,16 +132,6 @@ public class MainActivity extends Activity {
         mode.setPadding(0, dp(16), 0, dp(8));
         card.addView(mode, matchWrap());
 
-        TextView storage = new TextView(this);
-        storage.setText("Acesso local planejado · " + USERS_FILE
-                + "\nAutenticação ainda não ativada");
-        storage.setTextColor(0xFF8295A4);
-        storage.setTextSize(10);
-        storage.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams storageParams = matchWrap();
-        storageParams.topMargin = dp(8);
-        card.addView(storage, storageParams);
-
         final boolean[] registering = {false};
         mode.setOnClickListener(v -> {
             registering[0] = !registering[0];
@@ -151,14 +141,40 @@ public class MainActivity extends Activity {
                     ? "Já tem uma conta?  Entrar"
                     : "Não tem uma conta?  Criar cadastro");
         });
-        submit.setOnClickListener(v -> Toast.makeText(this,
-                "Login/cadastro ainda não está disponível.", Toast.LENGTH_SHORT).show());
+        submit.setOnClickListener(v -> {
+            String userValue = username.getText().toString().trim();
+            String passwordValue = password.getText().toString();
+            if (registering[0] && !passwordValue.equals(confirmPassword.getText().toString())) {
+                Toast.makeText(this, "As senhas não coincidem.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (userValue.length() < 3 || userValue.length() > 24) {
+                Toast.makeText(this, "O usuário deve ter de 3 a 24 caracteres.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (registering[0] && passwordValue.length() < 10) {
+                Toast.makeText(this, "A senha deve ter pelo menos 10 caracteres.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            submit.setEnabled(false);
+            submit.setText("Conectando...");
+            AuthClient.authenticate(registering[0], userValue, passwordValue,
+                    new AuthClient.Callback() {
+                @Override public void onSuccess(String token) {
+                    getSharedPreferences("auth", MODE_PRIVATE).edit()
+                            .putString("session_token", token).apply();
+                    submit.setEnabled(true);
+                    Toast.makeText(MainActivity.this, "Autenticação concluída.", Toast.LENGTH_SHORT).show();
+                    showGameScreen();
+                }
 
-        Button test = actionButton("Abrir jogo (teste)", false);
-        LinearLayout.LayoutParams testParams = matchWrap();
-        testParams.topMargin = dp(8);
-        card.addView(test, testParams);
-        test.setOnClickListener(v -> showGameScreen());
+                @Override public void onError(String message) {
+                    submit.setEnabled(true);
+                    submit.setText(registering[0] ? "Criar conta" : "Entrar");
+                    Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                }
+            });
+        });
 
         // O ScrollView ocupa a tela inteira: em aparelhos baixos o conteúdo rola
         // dentro da área disponível, em vez de ultrapassar os limites da tela.
