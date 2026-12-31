@@ -48,9 +48,32 @@ function safeEqual(a, b) {
   return diff === 0;
 }
 async function readBody(request) {
-  const length = Number(request.headers.get("content-length") || 0);
-  if (length > 4096) throw new Error("invalid_body");
-  const value = await request.json();
+  if (!request.body) throw new Error("invalid_body");
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    total += part.value.byteLength;
+    if (total > 4096) {
+      await reader.cancel();
+      throw new Error("invalid_body");
+    }
+    chunks.push(part.value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  let value;
+  try {
+    value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch (_) {
+    throw new Error("invalid_body");
+  }
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_body");
   return value;
 }
