@@ -1,27 +1,62 @@
 # Projeto FPS 3D
 
-Base inicial de um jogo Android nativo em Java, pensado para edição e compilação no JStudio IDE.
+Base de um jogo Android nativo em Java, organizado para desenvolvimento incremental e edição no JStudio IDE.
 
-## Conceito inicial
-- Jogo de tiro em primeira pessoa (FPS).
-- Câmera em primeira pessoa.
-- Cenário 3D aberto como ponto de partida.
-- Controle analógico virtual no lado esquerdo.
-- Arrastar o lado direito da tela para olhar ao redor.
+## Conceito
+- FPS em primeira pessoa.
+- Câmera livre em primeira pessoa.
+- Base para mapa aberto 3D.
+- Analógico virtual no lado esquerdo.
+- Arrastar o lado direito da tela para controlar a visão.
 
 ## Tecnologias
 - Java nativo para Android.
-- Android `GLSurfaceView` com OpenGL ES 2.0.
-- Projeto Android com Gradle.
+- OpenGL ES 2.0 por meio de `GLSurfaceView`.
+- Gradle / Android Gradle Plugin.
 
-## Estrutura
-- `MainActivity.java`: tela principal e entrada por toque.
-- `GameSurface.java`: superfície OpenGL.
-- `WorldRenderer.java`: renderização inicial e movimento da câmera.
-- `JoystickView.java`: analógico virtual.
+## Estrutura do projeto
+
+```text
+Projeto/
+├── app/
+│   ├── proguard-rules.pro
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── assets/
+│       │   │   └── README.md
+│       │   └── java/com/franklin/projeto/
+│       │       ├── ui/
+│       │       │   └── MainActivity.java
+│       │       ├── game/
+│       │       │   ├── GameSurface.java
+│       │       │   ├── render/
+│       │       │   │   └── WorldRenderer.java
+│       │       │   └── world/
+│       │       │       └── README.md
+│       │       └── input/
+│       │           └── JoystickView.java
+│       └── test/
+│           └── java/com/franklin/projeto/README.md
+├── docs/
+│   └── ARCHITECTURE.md
+├── build.gradle
+├── settings.gradle
+├── gradle.properties
+└── README.md
+```
+
+## Responsabilidades
+- `ui/`: Activity e integração da interface Android.
+- `game/`: ciclo do jogo e superfície de renderização.
+- `game/render/`: câmera, shaders e desenho OpenGL.
+- `game/world/`: futuro terreno, ambiente, entidades e colisões.
+- `input/`: controles por toque e analógico virtual.
+- `assets/`: modelos, texturas, áudio e dados de fases.
+- `docs/`: documentação técnica.
 
 ## Estado atual
-Esta é somente a fundação técnica. O terreno ainda é um plano simples; mapa aberto completo, colisões, modelos 3D, armas, inimigos, áudio e menus serão etapas posteriores.
+A estrutura está organizada, mas o jogo ainda é uma fundação técnica: o renderizador desenha um plano simples. Terreno real, mapa aberto, colisões, modelos, armas, inimigos, áudio e menus ainda serão implementados.
 
 ## Compilação
-Abra/import o projeto como projeto Android Gradle no JStudio IDE, com Android SDK instalado. Use a sincronização Gradle e compile o módulo `app`. Configuração inicial: compile SDK 35, mínimo Android 6.0 (API 23).
+Importe o repositório como projeto Android Gradle no JStudio IDE, com Android SDK instalado, sincronize o Gradle e compile o módulo `app`. A configuração atual usa compile SDK 35 e mínimo Android 6.0 (API 23).
