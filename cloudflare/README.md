@@ -42,4 +42,4 @@ O corpo de cadastro/login é JSON com `username` e `password`. O cadastro exige 
 
 ## Banco
 
-A migração inicial está em `migrations/0001_auth.sql`. Ela já foi aplicada no D1 de produção. Não execute novamente sem necessidade; os índices usam IF NOT EXISTS apenas para permitir recriação segura dos índices.
+A migração inicial está em `migrations/0001_auth.sql` e já foi aplicada no D1 de produção. Não execute novamente sem necessidade.
