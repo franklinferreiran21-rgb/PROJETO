@@ -142,6 +142,10 @@ public class MainActivity extends Activity {
         EditText edit = new EditText(this);
         edit.setSingleLine(true);
         edit.setHint(hint);
+        if (hint.toLowerCase().contains("senha")) {
+            edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        }
         edit.setTextColor(0xFFFFFFFF);
         edit.setHintTextColor(0xFF9FB0BC);
         edit.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF8EA6B7));
