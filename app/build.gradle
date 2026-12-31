@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.franklin.projeto'
+    namespace 'com.Tironoalvo.game'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.franklin.projeto'
+        applicationId 'com.Tironoalvo.game'
         minSdk 23
         targetSdk 28
         versionCode 1
