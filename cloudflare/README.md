@@ -35,7 +35,7 @@ O corpo de cadastro/login é JSON com `username` e `password`. O cadastro exige 
 ## Limitações atuais
 
 - Não há recuperação de senha, verificação de e-mail ou MFA; isso exige definir um canal de contato e um fluxo de recuperação.
-- O token é guardado no Android, mas o aplicativo ainda não restaura a sessão automaticamente nem chama `/me` ao abrir.
+- O Android valida o token salvo com `GET /me` ao iniciar e restaura a sessão quando ela ainda é válida.
 - Não há certificado pinning; o transporte usa HTTPS e a validação padrão de certificados do Android.
 - Limites no D1 são proteção básica de aplicação, não substituem um serviço gerenciado de rate limiting em escala.
 - O Worker foi implantado pela API Cloudflare. A execução funcional ponta a ponta ainda precisa ser testada em um aparelho/JStudio.
