@@ -62,18 +62,19 @@ public class MainActivity extends Activity {
 
     private void showAuthenticationScreen() {
         root.removeAllViews();
-        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF101E2B, 0xFF172C3B, 0xFF101820}));
+        // A tela de login fica transparente para funcionar como uma camada de interface.
+        root.setBackgroundColor(Color.TRANSPARENT);
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
+        scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
-        scroll.setPadding(dp(18), dp(18), dp(18), dp(18));
+        scroll.setBackgroundColor(Color.TRANSPARENT);
+        scroll.setPadding(dp(18), dp(12), dp(18), dp(12));
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(26), dp(22), dp(26), dp(22));
-        card.setBackground(rounded(0xF21C2B38, 22, 0xFF344957, 1));
+        card.setPadding(dp(22), dp(16), dp(22), dp(16));
+        card.setBackground(rounded(0xB21C2B38, 22, 0xAA718796, 1));
         card.setElevation(dp(10));
 
         TextView logo = new TextView(this);
@@ -104,7 +105,7 @@ public class MainActivity extends Activity {
         subtitle.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subtitleParams = matchWrap();
         subtitleParams.topMargin = dp(5);
-        subtitleParams.bottomMargin = dp(20);
+        subtitleParams.bottomMargin = dp(12);
         card.addView(subtitle, subtitleParams);
 
         final EditText username = field("Nome de usuário", false);
@@ -120,7 +121,7 @@ public class MainActivity extends Activity {
 
         final Button submit = actionButton("Entrar", true);
         LinearLayout.LayoutParams submitParams = matchWrap();
-        submitParams.topMargin = dp(18);
+        submitParams.topMargin = dp(12);
         card.addView(submit, submitParams);
 
         final TextView mode = new TextView(this);
@@ -159,12 +160,12 @@ public class MainActivity extends Activity {
         card.addView(test, testParams);
         test.setOnClickListener(v -> showGameScreen());
 
-        scroll.addView(card);
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        int maxCardWidth = dp(440);
-        int cardWidth = Math.min(maxCardWidth, screenWidth - dp(36));
+        // O ScrollView ocupa a tela inteira: em aparelhos baixos o conteúdo rola
+        // dentro da área disponível, em vez de ultrapassar os limites da tela.
+        scroll.addView(card, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         FrameLayout.LayoutParams scrollParams = new FrameLayout.LayoutParams(
-                cardWidth, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
         root.addView(scroll, scrollParams);
         addConfigButton();
     }
@@ -191,7 +192,7 @@ public class MainActivity extends Activity {
         edit.setTextColor(white);
         if (secret) edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        edit.setBackground(rounded(0xFF14212B, 10, 0xFF344957, 1));
+        edit.setBackground(rounded(0x9914212B, 10, 0xAA718796, 1));
         return edit;
     }
 
