@@ -44,6 +44,26 @@ public class MainActivity extends Activity {
         root = new FrameLayout(this);
         setContentView(root);
         showAuthenticationScreen();
+        try {
+            String savedToken = SessionStore.read(this);
+            if (savedToken != null) {
+                AuthClient.verifySession(savedToken, new AuthClient.Callback() {
+                    @Override public void onSuccess(String token) {
+                        showGameScreen();
+                    }
+
+                    @Override public void onError(String message) {
+                        if ("SESSION_INVALID".equals(message)) {
+                            SessionStore.clear(MainActivity.this);
+                        } else {
+                            Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+            }
+        } catch (Exception invalidStoredSession) {
+            SessionStore.clear(this);
+        }
     }
 
     private void enableImmersiveFullscreen() {
