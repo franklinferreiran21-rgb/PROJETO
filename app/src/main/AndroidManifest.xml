@@ -4,7 +4,7 @@
         android:label="Projeto FPS"
         android:allowBackup="false">
         <activity
-            android:name=".ui.MainActivity"
+            android:name="com.Tironoalvo.game.ui.MainActivity"
             android:screenOrientation="landscape"
             android:exported="true">
             <intent-filter>
