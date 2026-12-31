@@ -44,8 +44,10 @@ public class JoystickView extends View {
             float dx = event.getX() - cx, dy = event.getY() - cy;
             float length = (float) Math.sqrt(dx * dx + dy * dy);
             if (length > radius) { dx = dx / length * radius; dy = dy / length * radius; }
-            knobX = dx; knobY = dy;
-            if (listener != null) listener.onMove(dx / radius, dy / radius);
+            knobX = dx;
+            knobY = dy;
+            // No controle visual, arrastar para cima produz movimento para frente.
+            if (listener != null) listener.onMove(dx / radius, -dy / radius);
             invalidate();
             return true;
         }
