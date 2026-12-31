@@ -35,7 +35,7 @@ async function passwordHash(password, saltText) {
   const bits = await crypto.subtle.deriveBits({
     name: "PBKDF2",
     salt: fromB64url(saltText),
-    iterations: 310000,
+    iterations: 100000,
     hash: "SHA-256",
   }, key, 256);
   return b64url(new Uint8Array(bits));
