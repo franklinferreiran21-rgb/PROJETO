@@ -100,7 +100,7 @@ async function handle(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return json({ ok: true });
   if (request.method === "GET" && url.pathname === "/health") return json({ status: "ok" });
-  if (request.method !== "POST" && url.pathname !== "/me") return json({ error: "not_found" }, 404);
+  if (!(request.method === "POST" || (request.method === "GET" && url.pathname === "/me"))) return json({ error: "not_found" }, 404);
 
   if (request.method === "POST" && url.pathname === "/register") {
     const body = await readBody(request);
@@ -143,7 +143,7 @@ async function handle(request, env) {
     return json({ token, token_type: "Bearer", expires_in: SESSION_SECONDS, user: { id: user.id, username: user.username } });
   }
 
-  if (url.pathname === "/me") {
+  if (request.method === "GET" && url.pathname === "/me") {
     const user = await authenticatedUser(request, env);
     if (!user) return json({ error: "Sessão inválida ou expirada." }, 401);
     return json({ user: { id: user.id, username: user.username } });
