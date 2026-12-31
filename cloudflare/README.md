@@ -22,7 +22,7 @@ O corpo de cadastro/login é JSON com `username` e `password`. O cadastro exige 
 ## Segurança implementada
 
 - HTTPS por meio de Workers.
-- Hash de senha PBKDF2-HMAC-SHA-256 com 310.000 iterações e salt aleatório individual.
+- Hash de senha PBKDF2-HMAC-SHA-256 com 100.000 iterações (limite máximo documentado do Web Crypto no Workers) e salt aleatório individual.
 - Comparação de hash em tempo constante.
 - Tokens de sessão aleatórios de 256 bits; somente SHA-256 do token é armazenado no D1.
 - Sessões expiram em 30 dias e sessões expiradas são removidas no login.
