@@ -102,6 +102,26 @@ public final class AuthClient {
         }, "session-check").start();
     }
 
+    public static void logout(String token, Runnable completed) {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL(BASE_URL + "/logout");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                connection.getResponseCode();
+            } catch (Exception ignored) {
+                // A sessão local será apagada mesmo se o aparelho estiver offline.
+            } finally {
+                if (connection != null) connection.disconnect();
+                new Handler(Looper.getMainLooper()).post(completed);
+            }
+        }, "session-logout").start();
+    }
+
     private static void postSuccess(Callback callback, String token) {
         new Handler(Looper.getMainLooper()).post(() -> callback.onSuccess(token));
     }
