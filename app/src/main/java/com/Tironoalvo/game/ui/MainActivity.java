@@ -21,6 +21,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.Tironoalvo.game.auth.AuthClient;
+import com.Tironoalvo.game.auth.SessionStore;
 import com.Tironoalvo.game.game.GameSurface;
 import com.Tironoalvo.game.input.JoystickView;
 
@@ -161,11 +162,17 @@ public class MainActivity extends Activity {
             AuthClient.authenticate(registering[0], userValue, passwordValue,
                     new AuthClient.Callback() {
                 @Override public void onSuccess(String token) {
-                    getSharedPreferences("auth", MODE_PRIVATE).edit()
-                            .putString("session_token", token).apply();
-                    submit.setEnabled(true);
-                    Toast.makeText(MainActivity.this, "Autenticação concluída.", Toast.LENGTH_SHORT).show();
-                    showGameScreen();
+                    try {
+                        SessionStore.save(MainActivity.this, token);
+                        submit.setEnabled(true);
+                        Toast.makeText(MainActivity.this, "Autenticação concluída.", Toast.LENGTH_SHORT).show();
+                        showGameScreen();
+                    } catch (Exception storageError) {
+                        submit.setEnabled(true);
+                        submit.setText(registering[0] ? "Criar conta" : "Entrar");
+                        Toast.makeText(MainActivity.this,
+                                "Não foi possível proteger a sessão neste aparelho.", Toast.LENGTH_LONG).show();
+                    }
                 }
 
                 @Override public void onError(String message) {
