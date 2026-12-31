@@ -1,0 +1,85 @@
+package com.Tironoalvo.game.auth;
+
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
+public final class AuthClient {
+    public static final String BASE_URL =
+            "https://tironoalvo-auth.franklinferreiran21.workers.dev";
+
+    public interface Callback {
+        void onSuccess(String token);
+        void onError(String message);
+    }
+
+    private AuthClient() { }
+
+    public static void authenticate(boolean register, String username, String password,
+                                    Callback callback) {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL(BASE_URL + (register ? "/register" : "/login"));
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(20000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                connection.setRequestProperty("Accept", "application/json");
+
+                JSONObject body = new JSONObject();
+                body.put("username", username);
+                body.put("password", password);
+                byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+                connection.setFixedLengthStreamingMode(bytes.length);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(bytes);
+                }
+
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 200 && status < 300
+                        ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder response = new StringBuilder();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) response.append(line);
+                    }
+                }
+
+                JSONObject result = new JSONObject(response.toString());
+                if (status >= 200 && status < 300) {
+                    String token = result.optString("token", "");
+                    if (token.isEmpty()) throw new Exception("Resposta inválida do servidor.");
+                    postSuccess(callback, token);
+                } else {
+                    postError(callback, result.optString("error", "Não foi possível autenticar."));
+                }
+            } catch (Exception error) {
+                postError(callback, "Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.");
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "auth-request").start();
+    }
+
+    private static void postSuccess(Callback callback, String token) {
+        new Handler(Looper.getMainLooper()).post(() -> callback.onSuccess(token));
+    }
+
+    private static void postError(Callback callback, String message) {
+        new Handler(Looper.getMainLooper()).post(() -> callback.onError(message));
+    }
+}
