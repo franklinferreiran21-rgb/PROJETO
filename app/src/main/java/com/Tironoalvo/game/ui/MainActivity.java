@@ -330,10 +330,41 @@ public class MainActivity extends Activity {
 
     private void showEmptyConfigPopup() {
         final Dialog dialog = new Dialog(this);
-        FrameLayout empty = new FrameLayout(this);
-        empty.setBackground(rounded(0xFF1B2935, 20, 0xFF526B7A, 1));
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setPadding(dp(20), dp(18), dp(20), dp(18));
+        panel.setBackground(rounded(0xFF1B2935, 20, 0xFF526B7A, 1));
+
+        TextView heading = new TextView(this);
+        heading.setText("Configurações");
+        heading.setTextColor(white);
+        heading.setTextSize(18);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        panel.addView(heading, matchWrap());
+
+        try {
+            String token = SessionStore.read(this);
+            if (token != null) {
+                Button logout = actionButton("Sair da conta", true);
+                LinearLayout.LayoutParams logoutParams = matchWrap();
+                logoutParams.topMargin = dp(18);
+                panel.addView(logout, logoutParams);
+                logout.setOnClickListener(v -> {
+                    logout.setEnabled(false);
+                    AuthClient.logout(token, () -> {
+                        SessionStore.clear(MainActivity.this);
+                        dialog.dismiss();
+                        showAuthenticationScreen();
+                    });
+                });
+            }
+        } catch (Exception ignored) {
+            SessionStore.clear(this);
+        }
+
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(empty);
+        dialog.setContentView(panel);
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);
