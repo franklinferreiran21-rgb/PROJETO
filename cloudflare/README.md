@@ -17,7 +17,7 @@
 | GET | `/me` | Consultar usuário da sessão |
 | POST | `/logout` | Revogar sessão |
 
-O corpo de cadastro/login é JSON com `username` e `password`. O cadastro exige usuário de 3 a 24 caracteres (`a-z`, `0-9`, `_`) e senha com no mínimo 10 caracteres. A API retorna um token Bearer aleatório. Para rotas autenticadas, enviar `Authorization: Bearer <token>`.
+O corpo de cadastro/login é JSON com `username` e `password`. O cadastro exige usuário de 3 a 24 caracteres (`A-Z`, `a-z`, `0-9`, `_`) e senha com no mínimo 10 caracteres. A API retorna um token Bearer aleatório. Para rotas autenticadas, enviar `Authorization: Bearer <token>`.
 
 ## Segurança implementada
 
