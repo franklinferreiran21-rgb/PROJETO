@@ -55,6 +55,8 @@ public class MainActivity extends Activity {
     private static final String GOOGLE_WEB_CLIENT_ID =
             "842770173252-od00acupo6o5m4g6liiaasgd7qgqksh6.apps.googleusercontent.com";
     private CredentialManager credentialManager;
+    // Local UI gate: only a successful server profile check can unlock gameplay.
+    private boolean accessGranted = false;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -106,6 +108,7 @@ public class MainActivity extends Activity {
     }
 
     private void showAuthenticationScreen() {
+        accessGranted = false;
         root.removeAllViews();
         root.setBackgroundColor(0xFF07111B);
 
@@ -229,8 +232,10 @@ public class MainActivity extends Activity {
         AuthClient.getProfile(token, new AuthClient.ProfileCallback() {
             @Override public void onSuccess(String nickname) {
                 if (nickname == null || nickname.trim().isEmpty()) {
+                    accessGranted = false;
                     showNicknameScreen(token);
                 } else {
+                    accessGranted = true;
                     showGameScreen();
                 }
             }
@@ -348,11 +353,13 @@ public class MainActivity extends Activity {
 
         AuthClient.saveNickname(token, nickname, new AuthClient.Callback() {
             @Override public void onSuccess(String ignored) {
+                accessGranted = true;
                 Toast.makeText(MainActivity.this, "Nick registrado.", Toast.LENGTH_SHORT).show();
                 showGameScreen();
             }
 
             @Override public void onError(String message) {
+                accessGranted = false;
                 input.setEnabled(true);
                 button.setEnabled(true);
                 button.setText("CONFIRMAR NICK");
@@ -395,6 +402,11 @@ public class MainActivity extends Activity {
     }
 
     private void showGameScreen() {
+        if (!accessGranted) {
+            showAuthenticationScreen();
+            Toast.makeText(this, "Faça login com Google para entrar no jogo.", Toast.LENGTH_LONG).show();
+            return;
+        }
         root.removeAllViews();
         root.setBackgroundColor(Color.BLACK);
         game = new GameSurface(this);
@@ -476,6 +488,7 @@ public class MainActivity extends Activity {
                 logout.setOnClickListener(v -> {
                     logout.setEnabled(false);
                     AuthClient.logout(token, () -> {
+                        accessGranted = false;
                         SessionStore.clear(MainActivity.this);
                         dialog.dismiss();
                         showAuthenticationScreen();
