@@ -11,26 +11,21 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
-/** Lightweight Android Canvas version of the lobby fire-ember effect. */
+/** Natural-looking, lightweight glowing embers for the lobby and profile screens. */
 public class FireParticlesView extends View {
-    private static final int[] PALETTE = {
-            Color.rgb(255, 110, 20),
-            Color.rgb(255, 165, 30),
-            Color.rgb(255, 210, 80)
-    };
-
     private static class Ember {
-        float x, y, vx, vy, size, alpha, decay;
+        float x, y, vx, vy, size, age, lifetime, phase, alpha;
         int color;
 
-        Ember(float x, float y, float vx, float vy, float size, float decay, int color) {
+        Ember(float x, float y, float vx, float vy, float size,
+              float lifetime, float phase, int color) {
             this.x = x;
             this.y = y;
             this.vx = vx;
             this.vy = vy;
             this.size = size;
-            this.alpha = 1f;
-            this.decay = decay;
+            this.lifetime = lifetime;
+            this.phase = phase;
             this.color = color;
         }
     }
@@ -39,6 +34,7 @@ public class FireParticlesView extends View {
     private final Random random = new Random();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean running;
+    private int frame;
 
     public FireParticlesView(Context context) {
         super(context);
@@ -54,32 +50,52 @@ public class FireParticlesView extends View {
 
     @Override protected void onDetachedFromWindow() {
         running = false;
+        embers.clear();
         super.onDetachedFromWindow();
     }
 
-    private void spawnEmbers() {
-        if (getWidth() <= 0 || getHeight() <= 0) return;
-        int count = random.nextInt(3) + 1;
-        for (int i = 0; i < count; i++) {
-            float startX = random.nextFloat() * (getWidth() * 0.45f);
-            float startY = getHeight() + random.nextFloat() * 20f;
-            float vx = random.nextFloat() * 1.4f - 0.2f;
-            float vy = -(random.nextFloat() * 2.2f + 0.8f);
-            float size = random.nextFloat() * 4f + 2f;
-            float decay = random.nextFloat() * 0.008f + 0.004f;
-            int color = PALETTE[random.nextInt(PALETTE.length)];
-            embers.add(new Ember(startX, startY, vx, vy, size, decay, color));
-        }
+    private void spawnEmber() {
+        if (getWidth() <= 0 || getHeight() <= 0 || embers.size() >= 55) return;
+
+        // Small sparks rise from the lower part of the scene, with irregular spacing.
+        float startX = random.nextFloat() * getWidth();
+        float startY = getHeight() * (0.78f + random.nextFloat() * 0.22f);
+        float size = 0.8f + random.nextFloat() * 1.8f;
+        float vy = -(0.65f + random.nextFloat() * 1.35f);
+        float vx = (random.nextFloat() - 0.5f) * 0.65f;
+        float lifetime = 75f + random.nextFloat() * 95f;
+        int color;
+        int choice = random.nextInt(5);
+        if (choice == 0) color = Color.rgb(255, 205, 105);
+        else if (choice < 3) color = Color.rgb(255, 151, 48);
+        else color = Color.rgb(255, 105, 25);
+
+        embers.add(new Ember(startX, startY, vx, vy, size, lifetime,
+                random.nextFloat() * 6.28f, color));
     }
 
     private void updateEmbers() {
         Iterator<Ember> iterator = embers.iterator();
         while (iterator.hasNext()) {
             Ember ember = iterator.next();
-            ember.x += ember.vx + (float) Math.sin(ember.y * 0.03) * 0.4f;
+            ember.age += 1f;
+            float progress = ember.age / ember.lifetime;
+
+            // Gentle sideways turbulence and a slight loss of lift as sparks cool.
+            ember.vx += (float) Math.sin(ember.phase + ember.age * 0.075f) * 0.012f;
+            ember.vx *= 0.995f;
+            ember.vy += 0.006f;
+            ember.x += ember.vx + (float) Math.sin(ember.phase + ember.age * 0.035f) * 0.22f;
             ember.y += ember.vy;
-            ember.alpha -= ember.decay;
-            if (ember.alpha <= 0f || ember.y < -10f) iterator.remove();
+
+            float fadeIn = Math.min(1f, ember.age / 9f);
+            float fadeOut = Math.max(0f, 1f - progress);
+            ember.alpha = Math.min(fadeIn, fadeOut * 1.7f);
+
+            if (progress >= 1f || ember.y < -8f
+                    || ember.x < -12f || ember.x > getWidth() + 12f) {
+                iterator.remove();
+            }
         }
     }
 
@@ -87,20 +103,28 @@ public class FireParticlesView extends View {
         super.onDraw(canvas);
         if (!running) return;
 
-        spawnEmbers();
+        frame++;
+        // Average emission is intentionally low: sparks should complement, not cover, the art.
+        if (frame % 3 == 0 && random.nextFloat() < 0.82f) spawnEmber();
         updateEmbers();
 
         for (Ember ember : embers) {
-            int alpha = Math.max(0, Math.min(255, (int) (ember.alpha * 255f)));
+            int alpha = Math.max(0, Math.min(255, (int) (ember.alpha * 150f)));
+            float pulse = 0.88f + 0.12f
+                    * (float) Math.sin(ember.phase + ember.age * 0.12f);
+            float radius = ember.size * pulse;
 
+            // Soft amber halo, then a small warm core (never a stark white dot).
             paint.setColor(ember.color);
-            paint.setAlpha((int) (alpha * 0.35f));
-            float glowSize = ember.size * 2.8f;
-            canvas.drawCircle(ember.x, ember.y, glowSize * 0.5f, paint);
+            paint.setAlpha((int) (alpha * 0.22f));
+            canvas.drawCircle(ember.x, ember.y, radius * 2.5f, paint);
 
-            paint.setColor(Color.WHITE);
-            paint.setAlpha(alpha);
-            canvas.drawCircle(ember.x, ember.y, ember.size * 0.5f, paint);
+            paint.setAlpha((int) (alpha * 0.78f));
+            canvas.drawCircle(ember.x, ember.y, radius, paint);
+
+            paint.setColor(Color.rgb(255, 220, 150));
+            paint.setAlpha((int) (alpha * 0.48f));
+            canvas.drawCircle(ember.x, ember.y, Math.max(0.45f, radius * 0.35f), paint);
         }
 
         postInvalidateDelayed(16);
