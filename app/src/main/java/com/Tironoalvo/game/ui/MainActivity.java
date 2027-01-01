@@ -435,7 +435,7 @@ public class MainActivity extends Activity {
         root.addView(background, new FrameLayout.LayoutParams(-1, -1));
         View shade = new View(this);
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] { 0x5507111B, 0xF507111B }));
+                new int[] { 0x1007111B, 0x5207111B }));
         root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
         root.addView(new FireParticlesView(this), new FrameLayout.LayoutParams(-1, -1));
         TextView title = new TextView(this);
