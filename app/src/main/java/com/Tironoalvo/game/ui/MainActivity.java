@@ -1,5 +1,7 @@
 package com.Tironoalvo.game.ui;
 
+import com.Tironoalvo.game.R;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.os.Build;
