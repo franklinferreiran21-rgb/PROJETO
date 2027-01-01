@@ -23,7 +23,6 @@ import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -54,8 +53,6 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private GameSurface game;
     private int white = Color.WHITE;
-    private int muted = 0xFF9FB0BF;
-    private int accent = 0xFF56B4E9;
     private static final String GOOGLE_WEB_CLIENT_ID =
             "842770173252-od00acupo6o5m4g6liiaasgd7qgqksh6.apps.googleusercontent.com";
     private CredentialManager credentialManager;
@@ -108,14 +105,6 @@ public class MainActivity extends Activity {
                 }
             }
         });
-    }
-
-    /**
-     * Tela de inicialização reutilizável para autenticação e futuros carregamentos.
-     * Usa a mesma arte loading.jpg da tela de entrada do Google.
-     */
-    private void showLoadingScreen(String message, Runnable retryAction) {
-        showLoadingScreen(message, retryAction, 0f);
     }
 
     private void showLoadingScreen(String message, Runnable retryAction, float progressValue) {
