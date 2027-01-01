@@ -14,7 +14,7 @@ function json(data, status = 200) {
       "referrer-policy": "no-referrer",
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type, Authorization",
+      "access-control-allow-headers": "Content-Type, Authorization, Idempotency-Key",
     },
   });
 }
@@ -168,7 +168,7 @@ async function handle(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return json({ ok: true });
   if (request.method === "GET" && url.pathname === "/health") return json({ status: "ok" });
-  if (!(request.method === "POST" || (request.method === "GET" && url.pathname === "/me"))) return json({ error: "not_found" }, 404);
+  if (!(request.method === "POST" || (request.method === "GET" && ["/me", "/wallet", "/missions"].includes(url.pathname)))) return json({ error: "not_found" }, 404);
 
   if (request.method === "POST" && url.pathname === "/google") {
     const body = await readBody(request);
@@ -227,6 +227,115 @@ async function handle(request, env) {
     if (!user) return json({ error: "Sessão inválida ou expirada." }, 401);
     const playerNick = user.player_nick || null;
     return json({ user: { id: user.id, player_nick: playerNick, needs_nickname: playerNick === null } });
+  }
+
+
+  if (request.method === "GET" && (url.pathname === "/wallet" || url.pathname === "/missions")) {
+    const user = await authenticatedUser(request, env);
+    if (!user) return json({ error: "Sessão inválida ou expirada." }, 401);
+    const now = Math.floor(Date.now() / 1000);
+    await env.AUTH_DB.prepare(
+      "INSERT OR IGNORE INTO wallets (user_id, money, diamonds, updated_at) VALUES (?, 0, 0, ?)"
+    ).bind(user.id, now).run();
+    const wallet = await env.AUTH_DB.prepare(
+      "SELECT money, diamonds FROM wallets WHERE user_id = ?"
+    ).bind(user.id).first();
+    if (url.pathname === "/wallet") return json({ money: wallet.money, diamonds: wallet.diamonds });
+    const claim = await env.AUTH_DB.prepare(
+      "SELECT claimed_at FROM mission_claims WHERE user_id = ? AND mission_id = ?"
+    ).bind(user.id, "create_account").first();
+    return json({ missions: [{
+      id: "create_account", title: "Crie sua conta",
+      description: "Crie uma conta no Tiro no Alvo.",
+      progress: 1, target: 1, reward: { money: 5000, diamonds: 0 },
+      completed: true, claimed: !!claim
+    }] });
+  }
+
+  if (request.method === "POST" && url.pathname === "/missions/claim") {
+    const user = await authenticatedUser(request, env);
+    if (!user) return json({ error: "Sessão inválida ou expirada." }, 401);
+    const body = await readBody(request);
+    if (body.mission_id !== "create_account") return json({ error: "Missão inválida." }, 404);
+    const account = await env.AUTH_DB.prepare("SELECT created_at FROM users WHERE id = ?").bind(user.id).first();
+    if (!account) return json({ error: "Conta não encontrada." }, 404);
+    const now = Math.floor(Date.now() / 1000);
+    const operationId = crypto.randomUUID();
+    await env.AUTH_DB.prepare(
+      "INSERT OR IGNORE INTO wallets (user_id, money, diamonds, updated_at) VALUES (?, 0, 0, ?)"
+    ).bind(user.id, now).run();
+    await env.AUTH_DB.batch([
+      env.AUTH_DB.prepare(
+        "INSERT OR IGNORE INTO mission_claims (user_id, mission_id, operation_id, claimed_at) VALUES (?, ?, ?, ?)"
+      ).bind(user.id, "create_account", operationId, now),
+      env.AUTH_DB.prepare(
+        "UPDATE wallets SET money = money + 5000, updated_at = ? WHERE user_id = ? AND EXISTS (SELECT 1 FROM mission_claims WHERE user_id = ? AND mission_id = ? AND operation_id = ?)"
+      ).bind(now, user.id, user.id, "create_account", operationId),
+      env.AUTH_DB.prepare(
+        "INSERT OR IGNORE INTO wallet_transactions (id, user_id, currency, amount, reason, reference_id, created_at) SELECT ?, ?, 'money', 5000, 'mission_reward', 'create_account', ? WHERE EXISTS (SELECT 1 FROM mission_claims WHERE user_id = ? AND mission_id = ? AND operation_id = ?)"
+      ).bind(crypto.randomUUID(), user.id, now, user.id, "create_account", operationId)
+    ]);
+    const claimed = await env.AUTH_DB.prepare(
+      "SELECT operation_id FROM mission_claims WHERE user_id = ? AND mission_id = ?"
+    ).bind(user.id, "create_account").first();
+    if (!claimed || claimed.operation_id !== operationId) {
+      return json({ error: "Esta recompensa já foi resgatada." }, 409);
+    }
+    const wallet = await env.AUTH_DB.prepare(
+      "SELECT money, diamonds FROM wallets WHERE user_id = ?"
+    ).bind(user.id).first();
+    return json({ ok: true, reward: { money: 5000, diamonds: 0 }, wallet });
+  }
+
+  if (request.method === "POST" && url.pathname === "/shop/purchase") {
+    const user = await authenticatedUser(request, env);
+    if (!user) return json({ error: "Sessão inválida ou expirada." }, 401);
+    const body = await readBody(request);
+    const itemId = typeof body.item_id === "string" ? body.item_id.trim() : "";
+    const idempotencyKey = request.headers.get("Idempotency-Key") || "";
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(itemId) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+      return json({ error: "Compra inválida ou sem chave de segurança." }, 400);
+    }
+    const previous = await env.AUTH_DB.prepare(
+      "SELECT id, item_id, currency, price FROM purchases WHERE user_id = ? AND idempotency_key = ?"
+    ).bind(user.id, idempotencyKey).first();
+    if (previous) return json({ ok: true, duplicate: true, purchase: previous });
+    const item = await env.AUTH_DB.prepare(
+      "SELECT item_id, currency, price FROM shop_items WHERE item_id = ? AND active = 1"
+    ).bind(itemId).first();
+    if (!item) return json({ error: "Item indisponível." }, 404);
+    const now = Math.floor(Date.now() / 1000);
+    await env.AUTH_DB.prepare(
+      "INSERT OR IGNORE INTO wallets (user_id, money, diamonds, updated_at) VALUES (?, 0, 0, ?)"
+    ).bind(user.id, now).run();
+    const wallet = await env.AUTH_DB.prepare(
+      "SELECT money, diamonds FROM wallets WHERE user_id = ?"
+    ).bind(user.id).first();
+    if (wallet[item.currency] < item.price) return json({ error: "Saldo insuficiente." }, 409);
+    const purchaseId = crypto.randomUUID();
+    await env.AUTH_DB.batch([
+      env.AUTH_DB.prepare(
+        "INSERT OR IGNORE INTO purchases (id, user_id, item_id, currency, price, idempotency_key, created_at) SELECT ?, ?, item_id, currency, price, ?, ? FROM shop_items WHERE item_id = ? AND active = 1 AND EXISTS (SELECT 1 FROM wallets WHERE user_id = ? AND " + item.currency + " >= shop_items.price)"
+      ).bind(purchaseId, user.id, idempotencyKey, now, itemId, user.id),
+      env.AUTH_DB.prepare(
+        "UPDATE wallets SET " + item.currency + " = " + item.currency + " - ?, updated_at = ? WHERE user_id = ? AND EXISTS (SELECT 1 FROM purchases WHERE id = ? AND user_id = ?)"
+      ).bind(item.price, now, user.id, purchaseId, user.id),
+      env.AUTH_DB.prepare(
+        "INSERT INTO inventory (user_id, item_id, quantity, updated_at) SELECT ?, ?, 1, ? WHERE EXISTS (SELECT 1 FROM purchases WHERE id = ? AND user_id = ?) ON CONFLICT(user_id, item_id) DO UPDATE SET quantity = inventory.quantity + 1, updated_at = excluded.updated_at"
+      ).bind(user.id, itemId, now, purchaseId, user.id),
+      env.AUTH_DB.prepare(
+        "INSERT INTO wallet_transactions (id, user_id, currency, amount, reason, reference_id, created_at) SELECT ?, ?, ?, ?, 'purchase', ?, ? WHERE EXISTS (SELECT 1 FROM purchases WHERE id = ? AND user_id = ?)"
+      ).bind(crypto.randomUUID(), user.id, item.currency, -item.price, purchaseId, now, purchaseId, user.id)
+    ]);
+    const purchase = await env.AUTH_DB.prepare(
+      "SELECT id, item_id, currency, price FROM purchases WHERE id = ? AND user_id = ?"
+    ).bind(purchaseId, user.id).first();
+    if (!purchase) return json({ error: "Saldo insuficiente ou compra já processada. Atualize a loja." }, 409);
+    const updatedWallet = await env.AUTH_DB.prepare(
+      "SELECT money, diamonds FROM wallets WHERE user_id = ?"
+    ).bind(user.id).first();
+    return json({ ok: true, purchase, wallet: updatedWallet });
   }
 
   if (request.method === "POST" && url.pathname === "/profile/nick") {
