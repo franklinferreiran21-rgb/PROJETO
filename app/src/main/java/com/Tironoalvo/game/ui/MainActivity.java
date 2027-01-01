@@ -504,10 +504,7 @@ public class MainActivity extends Activity {
         }
         root.addView(background, new FrameLayout.LayoutParams(-1, -1));
 
-        View shade = new View(this);
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] { 0x1807111B, 0x2807111B, 0x4807111B }));
-        root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        // Sem película escura sobre o cenário: mantém as cores originais da arte.
         root.addView(new FireParticlesView(this), new FrameLayout.LayoutParams(-1, -1));
 
         // Perfil circular no canto superior esquerdo.
@@ -539,7 +536,7 @@ public class MainActivity extends Activity {
         balances.setOrientation(LinearLayout.HORIZONTAL);
         balances.setGravity(Gravity.CENTER_VERTICAL);
         balances.setPadding(dp(12), 0, dp(12), 0);
-        balances.setBackground(rounded(0xD91B2935, 15, 0x665D7180, 1));
+        balances.setBackground(rounded(0xA61B2935, 15, 0x665D7180, 1));
         balances.setElevation(dp(5));
         FrameLayout.LayoutParams balancesParams = new FrameLayout.LayoutParams(
                 dp(176), dp(54), Gravity.TOP | Gravity.LEFT);
@@ -569,9 +566,11 @@ public class MainActivity extends Activity {
 
         // Configurações no canto superior direito.
         TextView config = new TextView(this);
-        config.setText("\\u2699");
+        config.setText("⚙");
         config.setTextColor(0xFFDCE3E8);
-        config.setTextSize(31);
+        config.setTextSize(32);
+        config.setBackgroundColor(Color.TRANSPARENT);
+        config.setPadding(0, 0, 0, 0);
         config.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams configParams = new FrameLayout.LayoutParams(
                 dp(54), dp(54), Gravity.TOP | Gravity.RIGHT);
@@ -595,6 +594,7 @@ public class MainActivity extends Activity {
 
         Button play = actionButton("JOGAR", true);
         play.setTextSize(16);
+        play.setBackgroundTintList(null);
         play.setBackground(rounded(Color.WHITE, 16, 0xFFFFFFFF, 1));
         play.setElevation(dp(8));
         FrameLayout.LayoutParams playParams = new FrameLayout.LayoutParams(
@@ -739,7 +739,7 @@ public class MainActivity extends Activity {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER);
         panel.setPadding(dp(20), dp(18), dp(20), dp(18));
-        panel.setBackground(rounded(0xFF1B2935, 20, 0xFF526B7A, 1));
+        panel.setBackground(rounded(0xE61B2935, 20, 0x66526B7A, 1));
 
         TextView heading = new TextView(this);
         heading.setText("Configurações");
@@ -779,7 +779,7 @@ public class MainActivity extends Activity {
             attrs.width = dp(280);
             attrs.height = dp(190);
             attrs.gravity = Gravity.CENTER;
-            attrs.dimAmount = 0.62f;
+            attrs.dimAmount = 0.16f;
             window.setAttributes(attrs);
         }
         dialog.setCanceledOnTouchOutside(true);
@@ -787,6 +787,7 @@ public class MainActivity extends Activity {
         if (dialog.getWindow() != null) {
             dialog.getWindow().setLayout(dp(280), dp(190));
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         }
     }
 
