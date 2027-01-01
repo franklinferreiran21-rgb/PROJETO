@@ -757,7 +757,7 @@ public class MainActivity extends Activity {
         p.topMargin = dp(10);
         p.rightMargin = dp(10);
         root.addView(config, p);
-        config.setOnClickListener(v -> showEmptyConfigPopup());
+        config.setOnClickListener(v -> showConfigScreen());
     }
 
     private void showConfigScreen() {
