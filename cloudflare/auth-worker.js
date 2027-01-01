@@ -1,6 +1,9 @@
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const LIMIT_WINDOW_SECONDS = 15 * 60;
 const DUMMY_SALT = "c2VjdXJlLWR1bW15LXNhbHQ=";
+const GOOGLE_CLIENT_ID = "842770173252-od00acupo6o5m4g6liiaasgd7qgqksh6.apps.googleusercontent.com";
+let googleJwksCache = null;
+let googleJwksExpiresAt = 0;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -121,11 +124,120 @@ async function authenticatedUser(request, env) {
   ).bind(tokenHash, now).first();
   return row || null;
 }
+async function googleSigningKey(kid) {
+  const now = Date.now();
+  if (!googleJwksCache || now >= googleJwksExpiresAt) {
+    const response = await fetch("https://www.googleapis.com/oauth2/v3/certs", {
+      headers: { "accept": "application/json" },
+    });
+    if (!response.ok) throw new Error("google_keys_unavailable");
+    const data = await response.json();
+    googleJwksCache = Array.isArray(data.keys) ? data.keys : [];
+    const cacheControl = response.headers.get("cache-control") || "";
+    const match = cacheControl.match(/max-age=(\d+)/i);
+    googleJwksExpiresAt = now + Math.min(match ? Number(match[1]) : 3600, 21600) * 1000;
+  }
+  return googleJwksCache.find(key => key.kid === kid && key.kty === "RSA" && key.use === "sig") || null;
+}
+
+async function verifyGoogleIdToken(idToken) {
+  if (typeof idToken !== "string" || idToken.length < 100 || idToken.length > 8192) return null;
+  const parts = idToken.split(".");
+  if (parts.length !== 3) return null;
+  let header, claims;
+  try {
+    header = JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
+    claims = JSON.parse(new TextDecoder().decode(fromB64url(parts[1])));
+  } catch (_) {
+    return null;
+  }
+  if (header.alg !== "RS256" || typeof header.kid !== "string") return null;
+  const keyData = await googleSigningKey(header.kid);
+  if (!keyData) return null;
+  let validSignature = false;
+  try {
+    const publicKey = await crypto.subtle.importKey(
+      "jwk", keyData, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
+    );
+    validSignature = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5", publicKey, fromB64url(parts[2]),
+      new TextEncoder().encode(parts[0] + "." + parts[1])
+    );
+  } catch (_) {
+    return null;
+  }
+  if (!validSignature) return null;
+  const now = Math.floor(Date.now() / 1000);
+  const issuerValid = claims.iss === "https://accounts.google.com" || claims.iss === "accounts.google.com";
+  const audienceValid = claims.aud === GOOGLE_CLIENT_ID ||
+    (Array.isArray(claims.aud) && claims.aud.includes(GOOGLE_CLIENT_ID));
+  if (!issuerValid || !audienceValid || !Number.isFinite(claims.exp) || claims.exp <= now ||
+      !Number.isFinite(claims.iat) || claims.iat > now + 300 ||
+      typeof claims.sub !== "string" || claims.sub.length < 1 || claims.sub.length > 255) return null;
+  if (Array.isArray(claims.aud) && claims.azp !== GOOGLE_CLIENT_ID) return null;
+  if (claims.email_verified !== true && claims.email_verified !== "true") return null;
+  return {
+    sub: claims.sub,
+    email: typeof claims.email === "string" ? claims.email.slice(0, 320) : null,
+    name: typeof claims.name === "string" ? claims.name.slice(0, 160) : null,
+  };
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return json({ ok: true });
   if (request.method === "GET" && url.pathname === "/health") return json({ status: "ok" });
   if (!(request.method === "POST" || (request.method === "GET" && url.pathname === "/me"))) return json({ error: "not_found" }, 404);
+
+  if (request.method === "POST" && url.pathname === "/google") {
+    const body = await readBody(request);
+    let googleUser;
+    try {
+      googleUser = await verifyGoogleIdToken(body.id_token);
+    } catch (_) {
+      console.error(JSON.stringify({ event: "google_token_validation_failed" }));
+      return json({ error: "Não foi possível validar a conta Google agora." }, 503);
+    }
+    if (!googleUser) return json({ error: "Token Google inválido ou expirado." }, 401);
+    if (!await rateLimit(request, env, googleUser.sub)) {
+      return json({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
+    }
+
+    let user = await env.AUTH_DB.prepare(
+      "SELECT id, username FROM users WHERE google_sub = ?"
+    ).bind(googleUser.sub).first();
+
+    if (!user) {
+      const id = crypto.randomUUID();
+      const now = Math.floor(Date.now() / 1000);
+      const username = "google_" + googleUser.sub;
+      try {
+        await env.AUTH_DB.prepare(
+          "INSERT INTO users (id, username, password_salt, password_hash, created_at, google_sub, email, display_name) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        ).bind(id, username, "google-provider", "google-provider", now,
+          googleUser.sub, googleUser.email, googleUser.name).run();
+      } catch (error) {
+        user = await env.AUTH_DB.prepare(
+          "SELECT id, username FROM users WHERE google_sub = ?"
+        ).bind(googleUser.sub).first();
+        if (!user) throw error;
+      }
+      if (!user) user = { id, username };
+    } else {
+      await env.AUTH_DB.prepare(
+        "UPDATE users SET email = ?, display_name = ? WHERE id = ?"
+      ).bind(googleUser.email, googleUser.name, user.id).run();
+    }
+
+    const token = await issueSession(env, user.id);
+    return json({
+      token,
+      token_type: "Bearer",
+      expires_in: SESSION_SECONDS,
+      user: { id: user.id, provider: "google", email: googleUser.email, name: googleUser.name },
+    });
+  }
 
   if (request.method === "POST" && url.pathname === "/register") {
     const body = await readBody(request);
