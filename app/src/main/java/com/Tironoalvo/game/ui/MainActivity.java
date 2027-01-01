@@ -57,6 +57,8 @@ public class MainActivity extends Activity {
     private CredentialManager credentialManager;
     // Local UI gate: only a successful server profile check can unlock gameplay.
     private boolean accessGranted = false;
+    private String playerNickname = "Jogador";
+    private String playerGameId = "";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -230,7 +232,9 @@ public class MainActivity extends Activity {
 
     private void loadPlayerProfile(String token) {
         AuthClient.getProfile(token, new AuthClient.ProfileCallback() {
-            @Override public void onSuccess(String nickname) {
+            @Override public void onSuccess(String nickname, String gameId) {
+                playerNickname = nickname == null ? "" : nickname;
+                playerGameId = gameId == null ? "" : gameId;
                 if (nickname == null || nickname.trim().isEmpty()) {
                     accessGranted = false;
                     showNicknameScreen(token);
@@ -355,7 +359,10 @@ public class MainActivity extends Activity {
             @Override public void onSuccess(String ignored) {
                 accessGranted = true;
                 Toast.makeText(MainActivity.this, "Nick registrado.", Toast.LENGTH_SHORT).show();
-                showGameScreen();
+                try {
+                    String savedToken = SessionStore.read(MainActivity.this);
+                    if (savedToken != null) loadPlayerProfile(savedToken);
+                } catch (Exception ignored) { showAuthenticationScreen(); }
             }
 
             @Override public void onError(String message) {
@@ -402,6 +409,78 @@ public class MainActivity extends Activity {
     }
 
     private void showGameScreen() {
+        if (!accessGranted) {
+            showAuthenticationScreen();
+            Toast.makeText(this, "Faça login com Google para entrar no jogo.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        root.removeAllViews();
+        root.setBackgroundColor(0xFF07111B);
+        ImageView background = new ImageView(this);
+        background.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        try (InputStream stream = getAssets().open("loading.jpg")) {
+            background.setImageBitmap(BitmapFactory.decodeStream(stream));
+        } catch (Exception ignored) { background.setBackgroundColor(0xFF07111B); }
+        root.addView(background, new FrameLayout.LayoutParams(-1, -1));
+        View shade = new View(this);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] { 0x5507111B, 0xF507111B }));
+        root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        TextView title = new TextView(this);
+        title.setText("TIRO NO ALVO");
+        title.setTextColor(white); title.setTextSize(30);
+        title.setTypeface(Typeface.DEFAULT_BOLD); title.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams titleParams = new FrameLayout.LayoutParams(-1, dp(64), Gravity.CENTER);
+        titleParams.bottomMargin = dp(110); root.addView(title, titleParams);
+        TextView subtitle = new TextView(this);
+        subtitle.setText("Prepare-se para a partida");
+        subtitle.setTextColor(0xFFB7C7D2); subtitle.setTextSize(15);
+        subtitle.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams subParams = new FrameLayout.LayoutParams(-1, dp(36), Gravity.CENTER);
+        subParams.topMargin = dp(5); root.addView(subtitle, subParams);
+        Button play = actionButton("JOGAR", true);
+        FrameLayout.LayoutParams playParams = new FrameLayout.LayoutParams(dp(230), dp(58), Gravity.CENTER);
+        playParams.topMargin = dp(120); root.addView(play, playParams);
+        play.setOnClickListener(v -> showGameplayScreen());
+        TextView profile = new TextView(this);
+        profile.setText("G"); profile.setTextColor(0xFF4285F4); profile.setTextSize(25);
+        profile.setTypeface(Typeface.DEFAULT_BOLD); profile.setGravity(Gravity.CENTER);
+        GradientDrawable avatar = new GradientDrawable(); avatar.setShape(GradientDrawable.OVAL);
+        avatar.setColor(Color.WHITE); avatar.setStroke(dp(2), 0xFF56B4E9);
+        profile.setBackground(avatar); profile.setElevation(dp(7));
+        FrameLayout.LayoutParams profileParams = new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP | Gravity.LEFT);
+        profileParams.leftMargin = dp(16); profileParams.topMargin = dp(14);
+        root.addView(profile, profileParams);
+        profile.setOnClickListener(v -> showPlayerProfile());
+    }
+
+    private void showPlayerProfile() {
+        root.removeAllViews();
+        root.setBackgroundColor(0xFF07111B);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setPadding(dp(28), dp(24), dp(28), dp(24));
+        panel.setBackground(rounded(0xFF142431, 20, 0xFF56B4E9, 2));
+        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(dp(390), -2, Gravity.CENTER);
+        root.addView(panel, panelParams);
+        TextView heading = new TextView(this);
+        heading.setText("PERFIL"); heading.setTextColor(white); heading.setTextSize(22);
+        heading.setTypeface(Typeface.DEFAULT_BOLD); heading.setGravity(Gravity.CENTER);
+        panel.addView(heading, matchWrap());
+        TextView nick = new TextView(this);
+        nick.setText("Nickgame: " + playerNickname); nick.setTextColor(white); nick.setTextSize(18);
+        nick.setGravity(Gravity.CENTER); nick.setPadding(0, dp(24), 0, dp(12));
+        panel.addView(nick, matchWrap());
+        TextView id = new TextView(this);
+        id.setText("ID do jogo: " + (playerGameId.isEmpty() ? "Indisponível" : playerGameId));
+        id.setTextColor(0xFFB7C7D2); id.setTextSize(14); id.setGravity(Gravity.CENTER);
+        id.setPadding(0, dp(8), 0, dp(22)); panel.addView(id, matchWrap());
+        Button back = actionButton("VOLTAR AO LOBBY", true);
+        panel.addView(back, matchWrap()); back.setOnClickListener(v -> showGameScreen());
+    }
+
+    private void showGameplayScreen() {
         if (!accessGranted) {
             showAuthenticationScreen();
             Toast.makeText(this, "Faça login com Google para entrar no jogo.", Toast.LENGTH_LONG).show();
