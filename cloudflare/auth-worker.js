@@ -247,8 +247,8 @@ async function handle(request, env) {
     return json({ missions: [{
       id: "create_account", title: "Crie sua conta",
       description: "Crie uma conta no Tiro no Alvo.",
-      progress: 1, target: 1, reward: { money: 5000, diamonds: 0 },
-      completed: true, claimed: !!claim
+      progress: claim ? 1 : 0, target: 1, reward: { money: 5000, diamonds: 0 },
+      completed: !!claim, claimed: !!claim, claimable: !claim
     }] });
   }
 
