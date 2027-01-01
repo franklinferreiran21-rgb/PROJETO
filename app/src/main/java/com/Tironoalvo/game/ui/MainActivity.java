@@ -429,7 +429,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(0xFF07111B);
         ImageView background = new ImageView(this);
         background.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        try (InputStream stream = getAssets().open("loading.jpg")) {
+        try (InputStream stream = getAssets().open("lobby_profile.jpg")) {
             background.setImageBitmap(BitmapFactory.decodeStream(stream));
         } catch (Exception ignored) { background.setBackgroundColor(0xFF07111B); }
         root.addView(background, new FrameLayout.LayoutParams(-1, -1));
@@ -437,6 +437,7 @@ public class MainActivity extends Activity {
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] { 0x5507111B, 0xF507111B }));
         root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(new FireParticlesView(this), new FrameLayout.LayoutParams(-1, -1));
         TextView title = new TextView(this);
         title.setText("TIRO NO ALVO");
         title.setTextColor(white); title.setTextSize(30);
@@ -501,11 +502,23 @@ public class MainActivity extends Activity {
     private void showPlayerProfile() {
         root.removeAllViews();
         root.setBackgroundColor(0xFF07111B);
+        ImageView background = new ImageView(this);
+        background.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        try (InputStream stream = getAssets().open("lobby_profile.jpg")) {
+            background.setImageBitmap(BitmapFactory.decodeStream(stream));
+        } catch (Exception imageError) {
+            background.setBackgroundColor(0xFF07111B);
+        }
+        root.addView(background, new FrameLayout.LayoutParams(-1, -1));
+        View shade = new View(this);
+        shade.setBackgroundColor(0x7707111B);
+        root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(new FireParticlesView(this), new FrameLayout.LayoutParams(-1, -1));
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER);
         panel.setPadding(dp(28), dp(24), dp(28), dp(24));
-        panel.setBackground(rounded(0xFF142431, 20, 0xFF56B4E9, 2));
+        panel.setBackground(rounded(0xD9142431, 20, 0xFF56B4E9, 2));
         FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(dp(390), -2, Gravity.CENTER);
         root.addView(panel, panelParams);
         TextView heading = new TextView(this);
