@@ -23,6 +23,10 @@ import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -59,6 +63,7 @@ public class MainActivity extends Activity {
     private boolean accessGranted = false;
     private String playerNickname = "Jogador";
     private String playerGameId = "";
+    private String googleProfilePhotoUrl = "";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -444,15 +449,47 @@ public class MainActivity extends Activity {
         play.setOnClickListener(v -> showGameplayScreen());
         ImageView profile = new ImageView(this);
         profile.setImageResource(R.drawable.ic_google_logo);
-        profile.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        profile.setPadding(dp(12), dp(12), dp(12), dp(12));
+        profile.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        profile.setPadding(0, 0, 0, 0);
         GradientDrawable avatar = new GradientDrawable(); avatar.setShape(GradientDrawable.OVAL);
         avatar.setColor(Color.WHITE); avatar.setStroke(dp(2), 0xFF56B4E9);
         profile.setBackground(avatar); profile.setElevation(dp(7));
         FrameLayout.LayoutParams profileParams = new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP | Gravity.LEFT);
         profileParams.leftMargin = dp(16); profileParams.topMargin = dp(14);
         root.addView(profile, profileParams);
+        if (googleProfilePhotoUrl == null || googleProfilePhotoUrl.isEmpty()) {
+            googleProfilePhotoUrl = getSharedPreferences("google_profile", MODE_PRIVATE)
+                    .getString("photo_url", "");
+        }
+        loadGoogleProfilePhoto(profile);
         profile.setOnClickListener(v -> showPlayerProfile());
+    }
+
+    private void loadGoogleProfilePhoto(ImageView imageView) {
+        final String photoUrl = googleProfilePhotoUrl;
+        if (photoUrl == null || photoUrl.isEmpty()) return;
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(photoUrl).openConnection();
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setInstanceFollowRedirects(true);
+                connection.connect();
+                try (InputStream stream = connection.getInputStream()) {
+                    Bitmap bitmap = BitmapFactory.decodeStream(stream);
+                    if (bitmap != null) {
+                        runOnUiThread(() -> {
+                            if (imageView.getParent() != null) imageView.setImageBitmap(bitmap);
+                        });
+                    }
+                }
+            } catch (Exception photoError) {
+                // Mantém o ícone do Google se a foto não puder ser carregada.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "google-profile-photo").start();
     }
 
     private void showPlayerProfile() {
