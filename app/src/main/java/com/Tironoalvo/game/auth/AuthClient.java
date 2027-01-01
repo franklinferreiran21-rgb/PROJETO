@@ -22,6 +22,11 @@ public final class AuthClient {
         void onError(String message);
     }
 
+    public interface ProfileCallback {
+        void onSuccess(String nickname);
+        void onError(String message);
+    }
+
     private AuthClient() { }
 
     public static void authenticate(boolean register, String username, String password,
@@ -121,6 +126,92 @@ public final class AuthClient {
                 if (connection != null) connection.disconnect();
             }
         }, "google-auth-request").start();
+    }
+
+    public static void getProfile(String token, ProfileCallback callback) {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL(BASE_URL + "/me");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(15000);
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                connection.setRequestProperty("Accept", "application/json");
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 200 && status < 300
+                        ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder response = new StringBuilder();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) response.append(line);
+                    }
+                }
+                JSONObject result = new JSONObject(response.toString());
+                if (status == 200) {
+                    JSONObject user = result.optJSONObject("user");
+                    String nickname = user == null ? null : user.optString("player_nick", null);
+                    new Handler(Looper.getMainLooper()).post(() -> callback.onSuccess(nickname));
+                } else {
+                    String message = result.optString("error", "Não foi possível consultar o perfil.");
+                    new Handler(Looper.getMainLooper()).post(() -> callback.onError(
+                            status == 401 ? "SESSION_INVALID" : message));
+                }
+            } catch (Exception error) {
+                new Handler(Looper.getMainLooper()).post(() ->
+                        callback.onError("Não foi possível consultar seu perfil. Verifique a conexão."));
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "profile-request").start();
+    }
+
+    public static void saveNickname(String token, String nickname, Callback callback) {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL(BASE_URL + "/profile/nick");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(20000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                connection.setRequestProperty("Accept", "application/json");
+                JSONObject body = new JSONObject();
+                body.put("nickname", nickname);
+                byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+                connection.setFixedLengthStreamingMode(bytes.length);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(bytes);
+                }
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 200 && status < 300
+                        ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder response = new StringBuilder();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) response.append(line);
+                    }
+                }
+                JSONObject result = new JSONObject(response.toString());
+                if (status >= 200 && status < 300 && result.optBoolean("ok")) {
+                    postSuccess(callback, token);
+                } else {
+                    postError(callback, result.optString("error", "Não foi possível salvar o nick."));
+                }
+            } catch (Exception error) {
+                postError(callback, "Não foi possível salvar o nick. Verifique sua conexão.");
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "nickname-request").start();
     }
 
     public static void verifySession(String token, Callback callback) {
