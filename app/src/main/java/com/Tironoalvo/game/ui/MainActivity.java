@@ -92,10 +92,10 @@ public class MainActivity extends Activity {
     }
 
     private void verifyStoredSession(String token) {
-        showLoadingScreen("Verificando sua conta...", null);
+        showLoadingScreen("Verificando sua conta...", null, 10f);
         AuthClient.verifySession(token, new AuthClient.Callback() {
             @Override public void onSuccess(String verifiedToken) {
-                showLoadingScreen("Consultando perfil no servidor...", null, 70f);
+                showLoadingScreen("Sessão validada. Carregando perfil...", null, 55f);
                 loadPlayerProfile(verifiedToken);
             }
 
@@ -318,7 +318,7 @@ public class MainActivity extends Activity {
 
 
     private void loadPlayerProfile(String token) {
-        showLoadingScreen("Carregando perfil...", null);
+        showLoadingScreen("Consultando perfil no servidor...", null, 70f);
         AuthClient.getProfile(token, new AuthClient.ProfileCallback() {
             @Override public void onSuccess(String nickname, String gameId) {
                 playerNickname = nickname == null ? "" : nickname;
