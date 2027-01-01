@@ -503,25 +503,26 @@ public class MainActivity extends Activity {
             background.setBackgroundColor(0xFF07111B);
         }
         root.addView(background, new FrameLayout.LayoutParams(-1, -1));
-
-        // Sem película escura sobre o cenário: mantém as cores originais da arte.
         root.addView(new FireParticlesView(this), new FrameLayout.LayoutParams(-1, -1));
 
-        // Perfil circular no canto superior esquerdo.
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int playWidth = Math.min(dp(190), Math.max(dp(132), (int) (screenWidth * 0.27f)));
+
+        // Perfil no topo esquerdo.
         ImageView profile = new ImageView(this);
         profile.setImageResource(R.drawable.ic_google_logo);
         profile.setScaleType(ImageView.ScaleType.CENTER_CROP);
         GradientDrawable avatar = new GradientDrawable();
         avatar.setShape(GradientDrawable.OVAL);
         avatar.setColor(Color.WHITE);
-        avatar.setStroke(dp(2), 0xFFE5E7EB);
+        avatar.setStroke(dp(1), 0xFFE5E7EB);
         profile.setBackground(avatar);
         profile.setClipToOutline(true);
-        profile.setElevation(dp(6));
+        profile.setElevation(dp(4));
         FrameLayout.LayoutParams profileParams = new FrameLayout.LayoutParams(
-                dp(54), dp(54), Gravity.TOP | Gravity.LEFT);
-        profileParams.leftMargin = dp(16);
-        profileParams.topMargin = dp(16);
+                dp(46), dp(46), Gravity.TOP | Gravity.LEFT);
+        profileParams.leftMargin = dp(12);
+        profileParams.topMargin = dp(12);
         root.addView(profile, profileParams);
         profile.setOnClickListener(v -> showPlayerProfile());
 
@@ -531,77 +532,103 @@ public class MainActivity extends Activity {
         }
         loadGoogleProfilePhoto(profile);
 
-        // Saldo visual ao lado do avatar.
+        // Saldos compactos ao lado da foto.
         LinearLayout balances = new LinearLayout(this);
         balances.setOrientation(LinearLayout.HORIZONTAL);
         balances.setGravity(Gravity.CENTER_VERTICAL);
-        balances.setPadding(dp(12), 0, dp(12), 0);
-        balances.setBackground(rounded(0xA61B2935, 15, 0x665D7180, 1));
-        balances.setElevation(dp(5));
+        balances.setPadding(dp(7), 0, dp(7), 0);
+        balances.setBackground(rounded(0xA61B2935, 13, 0x665D7180, 1));
+        balances.setElevation(dp(4));
         FrameLayout.LayoutParams balancesParams = new FrameLayout.LayoutParams(
-                dp(176), dp(54), Gravity.TOP | Gravity.LEFT);
-        balancesParams.leftMargin = dp(82);
-        balancesParams.topMargin = dp(16);
+                dp(146), dp(46), Gravity.TOP | Gravity.LEFT);
+        balancesParams.leftMargin = dp(66);
+        balancesParams.topMargin = dp(12);
         root.addView(balances, balancesParams);
 
         TextView coins = new TextView(this);
-        coins.setText("🪙  0");
+        coins.setText("🪙 0");
         coins.setTextColor(Color.WHITE);
-        coins.setTextSize(17);
+        coins.setTextSize(14);
         coins.setTypeface(Typeface.DEFAULT_BOLD);
         coins.setGravity(Gravity.CENTER);
         balances.addView(coins, new LinearLayout.LayoutParams(0, -1, 1));
 
         View separator = new View(this);
         separator.setBackgroundColor(0x665D7180);
-        balances.addView(separator, new LinearLayout.LayoutParams(dp(1), dp(28)));
+        balances.addView(separator, new LinearLayout.LayoutParams(dp(1), dp(24)));
 
         TextView diamonds = new TextView(this);
-        diamonds.setText("💎  0");
+        diamonds.setText("💎 0");
         diamonds.setTextColor(Color.WHITE);
-        diamonds.setTextSize(17);
+        diamonds.setTextSize(14);
         diamonds.setTypeface(Typeface.DEFAULT_BOLD);
         diamonds.setGravity(Gravity.CENTER);
         balances.addView(diamonds, new LinearLayout.LayoutParams(0, -1, 1));
 
-        // Configurações no canto superior direito.
+        // Configurações: alvo de toque compacto, com tela própria.
         TextView config = new TextView(this);
         config.setText("⚙");
         config.setTextColor(0xFFDCE3E8);
-        config.setTextSize(32);
-        config.setBackgroundColor(Color.TRANSPARENT);
-        config.setPadding(0, 0, 0, 0);
+        config.setTextSize(27);
         config.setGravity(Gravity.CENTER);
+        config.setBackgroundColor(Color.TRANSPARENT);
         FrameLayout.LayoutParams configParams = new FrameLayout.LayoutParams(
-                dp(54), dp(54), Gravity.TOP | Gravity.RIGHT);
-        configParams.rightMargin = dp(14);
-        configParams.topMargin = dp(12);
+                dp(44), dp(44), Gravity.TOP | Gravity.RIGHT);
+        configParams.rightMargin = dp(10);
+        configParams.topMargin = dp(10);
         root.addView(config, configParams);
-        config.setOnClickListener(v -> showEmptyConfigPopup());
+        config.setOnClickListener(v -> showConfigScreen());
 
-        // Chamada e botão de partida alinhados à direita, como na referência.
+        // Atalhos informativos à esquerda. Permanecem desativados nesta versão.
+        LinearLayout sideMenu = new LinearLayout(this);
+        sideMenu.setOrientation(LinearLayout.VERTICAL);
+        sideMenu.setGravity(Gravity.CENTER_VERTICAL);
+        sideMenu.setPadding(0, dp(4), 0, dp(4));
+        FrameLayout.LayoutParams menuParams = new FrameLayout.LayoutParams(
+                dp(138), -2, Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        menuParams.leftMargin = dp(12);
+        root.addView(sideMenu, menuParams);
+
+        String[] menuLabels = { "Menu Royale", "Inventário", "Missões" };
+        for (String label : menuLabels) {
+            TextView item = new TextView(this);
+            item.setText(label);
+            item.setTextColor(0xFFE2E7EB);
+            item.setTextSize(13);
+            item.setTypeface(Typeface.DEFAULT_BOLD);
+            item.setGravity(Gravity.CENTER);
+            item.setSingleLine(true);
+            item.setBackground(rounded(0xA61B2935, 10, 0x665D7180, 1));
+            item.setAlpha(0.88f);
+            item.setEnabled(false);
+            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
+                    -1, dp(40));
+            itemParams.bottomMargin = dp(9);
+            sideMenu.addView(item, itemParams);
+        }
+
         TextView subtitle = new TextView(this);
         subtitle.setText("Prepare-se para a partida");
         subtitle.setTextColor(0xFFE6E9EC);
-        subtitle.setTextSize(15);
+        subtitle.setTextSize(13);
         subtitle.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams subtitleParams = new FrameLayout.LayoutParams(
-                (int) (getResources().getDisplayMetrics().widthPixels * 0.42f),
-                dp(36), Gravity.RIGHT | Gravity.BOTTOM);
-        subtitleParams.rightMargin = dp(18);
-        subtitleParams.bottomMargin = dp(112);
+                playWidth, dp(30), Gravity.RIGHT | Gravity.BOTTOM);
+        subtitleParams.rightMargin = dp(12);
+        subtitleParams.bottomMargin = dp(91);
         root.addView(subtitle, subtitleParams);
 
         Button play = actionButton("JOGAR", true);
-        play.setTextSize(16);
+        play.setTextSize(14);
+        play.setMinHeight(0);
+        play.setPadding(dp(8), 0, dp(8), 0);
         play.setBackgroundTintList(null);
-        play.setBackground(rounded(Color.WHITE, 16, 0xFFFFFFFF, 1));
-        play.setElevation(dp(8));
+        play.setBackground(rounded(Color.WHITE, 13, 0xFFFFFFFF, 1));
+        play.setElevation(dp(5));
         FrameLayout.LayoutParams playParams = new FrameLayout.LayoutParams(
-                (int) (getResources().getDisplayMetrics().widthPixels * 0.42f),
-                dp(64), Gravity.RIGHT | Gravity.BOTTOM);
-        playParams.rightMargin = dp(18);
-        playParams.bottomMargin = dp(40);
+                playWidth, dp(52), Gravity.RIGHT | Gravity.BOTTOM);
+        playParams.rightMargin = dp(12);
+        playParams.bottomMargin = dp(25);
         root.addView(play, playParams);
         play.setOnClickListener(v -> showGameplayScreen());
     }
@@ -733,61 +760,65 @@ public class MainActivity extends Activity {
         config.setOnClickListener(v -> showEmptyConfigPopup());
     }
 
-    private void showEmptyConfigPopup() {
-        final Dialog dialog = new Dialog(this);
+    private void showConfigScreen() {
+        root.removeAllViews();
+        root.setBackgroundColor(0xFF07111B);
+
+        ImageView background = new ImageView(this);
+        background.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        try (InputStream stream = getAssets().open("lobby_profile.jpg")) {
+            background.setImageBitmap(BitmapFactory.decodeStream(stream));
+        } catch (Exception imageError) {
+            background.setBackgroundColor(0xFF07111B);
+        }
+        root.addView(background, new FrameLayout.LayoutParams(-1, -1));
+
+        View overlay = new View(this);
+        overlay.setBackgroundColor(0x9907111B);
+        root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setGravity(Gravity.CENTER);
-        panel.setPadding(dp(20), dp(18), dp(20), dp(18));
-        panel.setBackground(rounded(0xE61B2935, 20, 0x66526B7A, 1));
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setPadding(dp(22), dp(22), dp(22), dp(22));
+        panel.setBackground(rounded(0xE61B2935, 18, 0x77526B7A, 1));
+        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
+                Math.min(dp(310), (int) (getResources().getDisplayMetrics().widthPixels * 0.82f)),
+                -2, Gravity.CENTER);
+        root.addView(panel, panelParams);
 
         TextView heading = new TextView(this);
-        heading.setText("Configurações");
-        heading.setTextColor(white);
+        heading.setText("CONFIGURAÇÕES");
+        heading.setTextColor(Color.WHITE);
         heading.setTextSize(18);
         heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setGravity(Gravity.CENTER);
         panel.addView(heading, matchWrap());
+
+        Button back = actionButton("VOLTAR AO LOBBY", true);
+        LinearLayout.LayoutParams backParams = matchWrap();
+        backParams.topMargin = dp(20);
+        panel.addView(back, backParams);
+        back.setOnClickListener(v -> showGameScreen());
 
         try {
             String token = SessionStore.read(this);
             if (token != null) {
-                Button logout = actionButton("Sair da conta", true);
+                Button logout = actionButton("SAIR DA CONTA", false);
                 LinearLayout.LayoutParams logoutParams = matchWrap();
-                logoutParams.topMargin = dp(18);
+                logoutParams.topMargin = dp(10);
                 panel.addView(logout, logoutParams);
                 logout.setOnClickListener(v -> {
                     logout.setEnabled(false);
                     AuthClient.logout(token, () -> {
                         accessGranted = false;
                         SessionStore.clear(MainActivity.this);
-                        dialog.dismiss();
                         showAuthenticationScreen();
                     });
                 });
             }
         } catch (Exception ignored) {
             SessionStore.clear(this);
-        }
-
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(panel);
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawableResource(android.R.color.transparent);
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            WindowManager.LayoutParams attrs = window.getAttributes();
-            attrs.width = dp(280);
-            attrs.height = dp(190);
-            attrs.gravity = Gravity.CENTER;
-            attrs.dimAmount = 0.16f;
-            window.setAttributes(attrs);
-        }
-        dialog.setCanceledOnTouchOutside(true);
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setLayout(dp(280), dp(190));
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-            dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         }
     }
 
