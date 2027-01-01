@@ -150,46 +150,93 @@ public class AwmLoadingView extends View {
 
     private void drawFlame(Canvas canvas, float x, float y, float length) {
         if (length <= 0) return;
-        float wave1 = (float) Math.sin(flamePhase) * dp(4);
-        float wave2 = (float) Math.cos(flamePhase * 1.3f) * dp(4);
+        float d = getResources().getDisplayMetrics().density;
+        float a = (float) Math.sin(flamePhase) * d * 2.5f;
+        float b = (float) Math.cos(flamePhase * 1.35f) * d * 2.5f;
+
+        // Chama principal: três línguas alongadas, como o desenho de referência.
         Path flame = new Path();
-        flame.moveTo(x + dp(2), y - dp(11));
-        flame.cubicTo(x - length * 0.4f, y - dp(16) + wave1,
-                x - length * 0.7f, y - dp(4) - wave2,
-                x - length, y - dp(8) + wave1);
-        flame.lineTo(x - length * 0.65f, y);
-        flame.lineTo(x - length * 1.1f, y + dp(7) + wave2);
-        flame.cubicTo(x - length * 0.6f, y + dp(15) - wave1,
-                x - length * 0.3f, y + dp(12) + wave2,
-                x + dp(2), y + dp(11));
+        flame.moveTo(x + d, y - d * 9);
+        flame.cubicTo(x - length * .24f, y - d * 17 + a,
+                x - length * .58f, y - d * 5 + b,
+                x - length, y - d * 8 + a);
+        flame.cubicTo(x - length * .78f, y - d * 1,
+                x - length * .57f, y - d * 1,
+                x - length * .42f, y);
+        flame.cubicTo(x - length * .68f, y + d * 3 + b,
+                x - length * .83f, y + d * 8 + a,
+                x - length * 1.08f, y + d * 7);
+        flame.cubicTo(x - length * .73f, y + d * 15 - b,
+                x - length * .32f, y + d * 13 + a,
+                x + d, y + d * 9);
         flame.close();
+
+        Path upperTongue = new Path();
+        upperTongue.moveTo(x - length * .12f, y - d * 5);
+        upperTongue.cubicTo(x - length * .48f, y - d * 15 + b,
+                x - length * .72f, y - d * 12 + a,
+                x - length * .88f, y - d * 13);
+        upperTongue.cubicTo(x - length * .70f, y - d * 4,
+                x - length * .42f, y - d * 2,
+                x - length * .12f, y - d * 5);
+        upperTongue.close();
+
+        Path lowerTongue = new Path();
+        lowerTongue.moveTo(x - length * .12f, y + d * 5);
+        lowerTongue.cubicTo(x - length * .43f, y + d * 13 + a,
+                x - length * .67f, y + d * 12 - b,
+                x - length * .91f, y + d * 13);
+        lowerTongue.cubicTo(x - length * .68f, y + d * 4,
+                x - length * .40f, y + d * 3,
+                x - length * .12f, y + d * 5);
+        lowerTongue.close();
+
+        paint.setStyle(Paint.Style.FILL);
         paint.setColor(Color.WHITE);
         canvas.drawPath(flame, paint);
+        canvas.drawPath(upperTongue, paint);
+        canvas.drawPath(lowerTongue, paint);
     }
 
     private void drawBullet(Canvas canvas, float x, float y) {
         float d = getResources().getDisplayMetrics().density;
-        Path bullet = new Path();
-        bullet.moveTo(x, y - 10*d);
-        bullet.lineTo(x + 4*d, y - 10*d);
-        bullet.lineTo(x + 4*d, y - 8*d);
-        bullet.lineTo(x + 7*d, y - 8*d);
-        bullet.lineTo(x + 7*d, y - 10*d);
-        bullet.lineTo(x + 40*d, y - 10*d);
-        bullet.lineTo(x + 48*d, y - 6.5f*d);
-        bullet.lineTo(x + 54*d, y - 6.5f*d);
-        bullet.quadTo(x + 68*d, y - 6.5f*d, x + 78*d, y);
-        bullet.quadTo(x + 68*d, y + 6.5f*d, x + 54*d, y + 6.5f*d);
-        bullet.lineTo(x + 48*d, y + 6.5f*d);
-        bullet.lineTo(x + 40*d, y + 10*d);
-        bullet.lineTo(x + 7*d, y + 10*d);
-        bullet.lineTo(x + 7*d, y + 8*d);
-        bullet.lineTo(x + 4*d, y + 8*d);
-        bullet.lineTo(x + 4*d, y + 10*d);
-        bullet.lineTo(x, y + 10*d);
-        bullet.close();
+        Path body = new Path();
+
+        // Corpo cilíndrico, ombro e ogiva pontiaguda.
+        body.moveTo(x, y - d * 9);
+        body.lineTo(x + d * 5, y - d * 9);
+        body.lineTo(x + d * 5, y - d * 7);
+        body.lineTo(x + d * 9, y - d * 7);
+        body.lineTo(x + d * 9, y - d * 9);
+        body.lineTo(x + d * 43, y - d * 9);
+        body.cubicTo(x + d * 49, y - d * 9, x + d * 52, y - d * 6,
+                x + d * 57, y - d * 5);
+        body.lineTo(x + d * 63, y - d * 4);
+        body.quadTo(x + d * 72, y - d * 2, x + d * 79, y);
+        body.quadTo(x + d * 72, y + d * 2, x + d * 63, y + d * 4);
+        body.lineTo(x + d * 57, y + d * 5);
+        body.cubicTo(x + d * 52, y + d * 6, x + d * 49, y + d * 9,
+                x + d * 43, y + d * 9);
+        body.lineTo(x + d * 9, y + d * 9);
+        body.lineTo(x + d * 9, y + d * 7);
+        body.lineTo(x + d * 5, y + d * 7);
+        body.lineTo(x + d * 5, y + d * 9);
+        body.lineTo(x, y + d * 9);
+        body.close();
+
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(Color.WHITE);
-        canvas.drawPath(bullet, paint);
+        canvas.drawPath(body, paint);
+
+        // Sulcos da base e friso do estojo, preservando o acabamento branco.
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(1f, d * 1.1f));
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setColor(Color.LTGRAY);
+        canvas.drawLine(x + d * 7, y - d * 6, x + d * 7, y + d * 6, paint);
+        canvas.drawLine(x + d * 12, y - d * 8, x + d * 12, y + d * 8, paint);
+        canvas.drawLine(x + d * 44, y - d * 8, x + d * 44, y + d * 8, paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(Color.WHITE);
     }
 }
