@@ -495,58 +495,115 @@ public class MainActivity extends Activity {
         root.removeAllViews();
         root.setBackgroundColor(0xFF07111B);
 
-        // A imagem de referência contém o cenário e a composição visual do lobby.
-        ImageView lobbyArtwork = new ImageView(this);
-        lobbyArtwork.setScaleType(ImageView.ScaleType.FIT_XY);
-        try (InputStream stream = getAssets().open("lobby_reference.jpg")) {
-            lobbyArtwork.setImageBitmap(BitmapFactory.decodeStream(stream));
+        ImageView background = new ImageView(this);
+        background.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        try (InputStream stream = getAssets().open("lobby_profile.jpg")) {
+            background.setImageBitmap(BitmapFactory.decodeStream(stream));
         } catch (Exception imageError) {
-            // Fallback para o cenário anterior caso o novo arquivo não esteja disponível.
-            lobbyArtwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            try (InputStream stream = getAssets().open("lobby_profile.jpg")) {
-                lobbyArtwork.setImageBitmap(BitmapFactory.decodeStream(stream));
-            } catch (Exception ignored) {
-                lobbyArtwork.setBackgroundColor(0xFF07111B);
-            }
+            background.setBackgroundColor(0xFF07111B);
         }
-        root.addView(lobbyArtwork, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(background, new FrameLayout.LayoutParams(-1, -1));
 
-        // Áreas de toque transparentes preservam a arte e mantêm os controles funcionais.
-        root.post(() -> {
-            int width = root.getWidth();
-            int height = root.getHeight();
-            if (width <= 0 || height <= 0) return;
+        View shade = new View(this);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] { 0x1807111B, 0x2807111B, 0x4807111B }));
+        root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(new FireParticlesView(this), new FrameLayout.LayoutParams(-1, -1));
 
-            View profileHitArea = new View(this);
-            FrameLayout.LayoutParams profileHitParams = new FrameLayout.LayoutParams(
-                    Math.max(dp(58), (int) (width * 0.075f)),
-                    Math.max(dp(58), (int) (height * 0.14f)),
-                    Gravity.TOP | Gravity.LEFT);
-            profileHitParams.leftMargin = (int) (width * 0.005f);
-            profileHitParams.topMargin = (int) (height * 0.005f);
-            root.addView(profileHitArea, profileHitParams);
-            profileHitArea.setOnClickListener(v -> showPlayerProfile());
+        // Perfil circular no canto superior esquerdo.
+        ImageView profile = new ImageView(this);
+        profile.setImageResource(R.drawable.ic_google_logo);
+        profile.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable avatar = new GradientDrawable();
+        avatar.setShape(GradientDrawable.OVAL);
+        avatar.setColor(Color.WHITE);
+        avatar.setStroke(dp(2), 0xFFE5E7EB);
+        profile.setBackground(avatar);
+        profile.setClipToOutline(true);
+        profile.setElevation(dp(6));
+        FrameLayout.LayoutParams profileParams = new FrameLayout.LayoutParams(
+                dp(54), dp(54), Gravity.TOP | Gravity.LEFT);
+        profileParams.leftMargin = dp(16);
+        profileParams.topMargin = dp(16);
+        root.addView(profile, profileParams);
+        profile.setOnClickListener(v -> showPlayerProfile());
 
-            View settingsHitArea = new View(this);
-            FrameLayout.LayoutParams settingsHitParams = new FrameLayout.LayoutParams(
-                    Math.max(dp(52), (int) (width * 0.07f)),
-                    Math.max(dp(52), (int) (height * 0.14f)),
-                    Gravity.TOP | Gravity.RIGHT);
-            settingsHitParams.rightMargin = (int) (width * 0.005f);
-            settingsHitParams.topMargin = (int) (height * 0.005f);
-            root.addView(settingsHitArea, settingsHitParams);
-            settingsHitArea.setOnClickListener(v -> showEmptyConfigPopup());
+        if (googleProfilePhotoUrl == null || googleProfilePhotoUrl.isEmpty()) {
+            googleProfilePhotoUrl = getSharedPreferences("google_profile", MODE_PRIVATE)
+                    .getString("photo_url", "");
+        }
+        loadGoogleProfilePhoto(profile);
 
-            View playHitArea = new View(this);
-            FrameLayout.LayoutParams playHitParams = new FrameLayout.LayoutParams(
-                    (int) (width * 0.27f),
-                    (int) (height * 0.17f),
-                    Gravity.BOTTOM | Gravity.RIGHT);
-            playHitParams.rightMargin = (int) (width * 0.015f);
-            playHitParams.bottomMargin = (int) (height * 0.19f);
-            root.addView(playHitArea, playHitParams);
-            playHitArea.setOnClickListener(v -> showGameplayScreen());
-        });
+        // Saldo visual ao lado do avatar.
+        LinearLayout balances = new LinearLayout(this);
+        balances.setOrientation(LinearLayout.HORIZONTAL);
+        balances.setGravity(Gravity.CENTER_VERTICAL);
+        balances.setPadding(dp(12), 0, dp(12), 0);
+        balances.setBackground(rounded(0xD91B2935, 15, 0x665D7180, 1));
+        balances.setElevation(dp(5));
+        FrameLayout.LayoutParams balancesParams = new FrameLayout.LayoutParams(
+                dp(176), dp(54), Gravity.TOP | Gravity.LEFT);
+        balancesParams.leftMargin = dp(82);
+        balancesParams.topMargin = dp(16);
+        root.addView(balances, balancesParams);
+
+        TextView coins = new TextView(this);
+        coins.setText("🪙  0");
+        coins.setTextColor(Color.WHITE);
+        coins.setTextSize(17);
+        coins.setTypeface(Typeface.DEFAULT_BOLD);
+        coins.setGravity(Gravity.CENTER);
+        balances.addView(coins, new LinearLayout.LayoutParams(0, -1, 1));
+
+        View separator = new View(this);
+        separator.setBackgroundColor(0x665D7180);
+        balances.addView(separator, new LinearLayout.LayoutParams(dp(1), dp(28)));
+
+        TextView diamonds = new TextView(this);
+        diamonds.setText("💎  0");
+        diamonds.setTextColor(Color.WHITE);
+        diamonds.setTextSize(17);
+        diamonds.setTypeface(Typeface.DEFAULT_BOLD);
+        diamonds.setGravity(Gravity.CENTER);
+        balances.addView(diamonds, new LinearLayout.LayoutParams(0, -1, 1));
+
+        // Configurações no canto superior direito.
+        TextView config = new TextView(this);
+        config.setText("\\u2699");
+        config.setTextColor(0xFFDCE3E8);
+        config.setTextSize(31);
+        config.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams configParams = new FrameLayout.LayoutParams(
+                dp(54), dp(54), Gravity.TOP | Gravity.RIGHT);
+        configParams.rightMargin = dp(14);
+        configParams.topMargin = dp(12);
+        root.addView(config, configParams);
+        config.setOnClickListener(v -> showEmptyConfigPopup());
+
+        // Chamada e botão de partida alinhados à direita, como na referência.
+        TextView subtitle = new TextView(this);
+        subtitle.setText("Prepare-se para a partida");
+        subtitle.setTextColor(0xFFE6E9EC);
+        subtitle.setTextSize(15);
+        subtitle.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams subtitleParams = new FrameLayout.LayoutParams(
+                (int) (getResources().getDisplayMetrics().widthPixels * 0.42f),
+                dp(36), Gravity.RIGHT | Gravity.BOTTOM);
+        subtitleParams.rightMargin = dp(18);
+        subtitleParams.bottomMargin = dp(112);
+        root.addView(subtitle, subtitleParams);
+
+        Button play = actionButton("JOGAR", true);
+        play.setTextSize(16);
+        play.setBackground(rounded(Color.WHITE, 16, 0xFFFFFFFF, 1));
+        play.setElevation(dp(8));
+        FrameLayout.LayoutParams playParams = new FrameLayout.LayoutParams(
+                (int) (getResources().getDisplayMetrics().widthPixels * 0.42f),
+                dp(64), Gravity.RIGHT | Gravity.BOTTOM);
+        playParams.rightMargin = dp(18);
+        playParams.bottomMargin = dp(40);
+        root.addView(play, playParams);
+        play.setOnClickListener(v -> showGameplayScreen());
     }
 
     private void loadGoogleProfilePhoto(ImageView imageView) {
