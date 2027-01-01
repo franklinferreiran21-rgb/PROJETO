@@ -30,6 +30,7 @@ import java.net.URL;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -76,27 +77,102 @@ public class MainActivity extends Activity {
         }
         root = new FrameLayout(this);
         setContentView(root);
-        showAuthenticationScreen();
+
         try {
             String savedToken = SessionStore.read(this);
             if (savedToken != null) {
-                AuthClient.verifySession(savedToken, new AuthClient.Callback() {
-                    @Override public void onSuccess(String token) {
-                        loadPlayerProfile(token);
-                    }
-
-                    @Override public void onError(String message) {
-                        if ("SESSION_INVALID".equals(message)) {
-                            SessionStore.clear(MainActivity.this);
-                        } else {
-                            Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                });
+                showLoadingScreen("Verificando sua conta...", null);
+                verifyStoredSession(savedToken);
+            } else {
+                showAuthenticationScreen();
             }
         } catch (Exception invalidStoredSession) {
             SessionStore.clear(this);
+            showAuthenticationScreen();
         }
+    }
+
+    private void verifyStoredSession(String token) {
+        showLoadingScreen("Verificando sua conta...", null);
+        AuthClient.verifySession(token, new AuthClient.Callback() {
+            @Override public void onSuccess(String verifiedToken) {
+                showLoadingScreen("Carregando perfil...", null);
+                loadPlayerProfile(verifiedToken);
+            }
+
+            @Override public void onError(String message) {
+                if ("SESSION_INVALID".equals(message)) {
+                    SessionStore.clear(MainActivity.this);
+                    showAuthenticationScreen();
+                } else {
+                    showLoadingScreen(message, () -> verifyStoredSession(token));
+                }
+            }
+        });
+    }
+
+    /**
+     * Tela de inicialização reutilizável para autenticação e futuros carregamentos.
+     * Usa a mesma arte loading.jpg da tela de entrada do Google.
+     */
+    private void showLoadingScreen(String message, Runnable retryAction) {
+        if (root == null) return;
+        root.removeAllViews();
+        root.setBackgroundColor(0xFF07111B);
+
+        ImageView background = new ImageView(this);
+        background.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        try (InputStream stream = getAssets().open("loading.jpg")) {
+            background.setImageBitmap(BitmapFactory.decodeStream(stream));
+        } catch (Exception imageError) {
+            background.setBackgroundColor(0xFF07111B);
+        }
+        root.addView(background, new FrameLayout.LayoutParams(-1, -1));
+
+        View shade = new View(this);
+        shade.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] { 0x0007111B, 0x6607111B, 0xE807111B }));
+        FrameLayout.LayoutParams shadeParams =
+                new FrameLayout.LayoutParams(-1, dp(190), Gravity.BOTTOM);
+        root.addView(shade, shadeParams);
+
+        LinearLayout loadingPanel = new LinearLayout(this);
+        loadingPanel.setOrientation(LinearLayout.VERTICAL);
+        loadingPanel.setGravity(Gravity.CENTER);
+        loadingPanel.setPadding(dp(24), dp(12), dp(24), dp(22));
+
+        LinearLayout statusRow = new LinearLayout(this);
+        statusRow.setOrientation(LinearLayout.HORIZONTAL);
+        statusRow.setGravity(Gravity.CENTER);
+        ProgressBar progress = new ProgressBar(this);
+        progress.setIndeterminate(true);
+        statusRow.addView(progress, new LinearLayout.LayoutParams(dp(25), dp(25)));
+
+        TextView status = new TextView(this);
+        status.setText(message == null ? "Carregando..." : message);
+        status.setTextColor(0xFFF2F5F7);
+        status.setTextSize(14);
+        status.setTypeface(Typeface.DEFAULT_BOLD);
+        status.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams statusParams =
+                new LinearLayout.LayoutParams(-2, dp(42));
+        statusParams.leftMargin = dp(14);
+        statusRow.addView(status, statusParams);
+        loadingPanel.addView(statusRow, new LinearLayout.LayoutParams(-1, -2));
+
+        if (retryAction != null) {
+            Button retry = actionButton("TENTAR NOVAMENTE", true);
+            LinearLayout.LayoutParams retryParams =
+                    new LinearLayout.LayoutParams(dp(220), dp(48));
+            retryParams.topMargin = dp(12);
+            loadingPanel.addView(retry, retryParams);
+            retry.setOnClickListener(v -> retryAction.run());
+        }
+
+        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
+                -1, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        root.addView(loadingPanel, panelParams);
     }
 
     private void enableImmersiveFullscreen() {
@@ -224,6 +300,7 @@ public class MainActivity extends Activity {
     }
 
     private void sendGoogleToken(String idToken, Button button) {
+        showLoadingScreen("Autenticando sua conta...", null);
         AuthClient.authenticateGoogle(idToken, new AuthClient.Callback() {
             @Override public void onSuccess(String token) {
                 try {
@@ -242,6 +319,7 @@ public class MainActivity extends Activity {
 
 
     private void loadPlayerProfile(String token) {
+        showLoadingScreen("Carregando perfil...", null);
         AuthClient.getProfile(token, new AuthClient.ProfileCallback() {
             @Override public void onSuccess(String nickname, String gameId) {
                 playerNickname = nickname == null ? "" : nickname;
@@ -260,7 +338,7 @@ public class MainActivity extends Activity {
                     SessionStore.clear(MainActivity.this);
                     showAuthenticationScreen();
                 } else {
-                    Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                    showLoadingScreen(message, () -> loadPlayerProfile(token));
                 }
             }
         });
@@ -388,8 +466,7 @@ public class MainActivity extends Activity {
     }
 
     private void restoreGoogleButton(Button button, String message) {
-        button.setEnabled(true);
-        button.setText("Continuar com Google");
+        showAuthenticationScreen();
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
