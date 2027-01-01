@@ -680,6 +680,7 @@ public class MainActivity extends Activity {
         View shade = new View(this);
         shade.setBackgroundColor(0xB807111B);
         root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(new FireParticlesView(this), new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -761,8 +762,18 @@ public class MainActivity extends Activity {
                 progress.setText("Progresso: " + mission.optInt("progress", 0)
                         + "/" + mission.optInt("target", 1));
                 if (claimed) {
-                    claim.setText("RECOMPENSA RESGATADA");
-                    claim.setEnabled(false);
+                    missionName.setVisibility(View.GONE);
+                    description.setVisibility(View.GONE);
+                    progress.setVisibility(View.GONE);
+                    reward.setVisibility(View.GONE);
+                    claim.setVisibility(View.GONE);
+                    TextView empty = new TextView(MainActivity.this);
+                    empty.setText("Nenhuma missão disponível no momento.");
+                    empty.setTextColor(0xFFD5DEE5);
+                    empty.setTextSize(14);
+                    empty.setGravity(Gravity.CENTER);
+                    empty.setPadding(0, dp(28), 0, dp(18));
+                    panel.addView(empty, panel.indexOfChild(back));
                 } else {
                     claim.setText("RESGATAR 5.000");
                     claim.setEnabled(true);
@@ -948,6 +959,7 @@ public class MainActivity extends Activity {
         View overlay = new View(this);
         overlay.setBackgroundColor(0x9907111B);
         root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(new FireParticlesView(this), new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
