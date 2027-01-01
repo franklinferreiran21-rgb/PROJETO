@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
             if (root.getWidth() == 0 || root.getHeight() == 0) return;
             int width = root.getWidth();
             int height = root.getHeight();
-            int left = (int) (width * 0.655f);
+            int left = (int) (width * 0.565f);
             int fieldWidth = (int) (width * 0.29f);
 
             TextView heading = new TextView(this);
