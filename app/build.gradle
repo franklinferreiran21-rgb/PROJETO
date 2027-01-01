@@ -16,7 +16,12 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            // R8: remove unused code and obfuscate class, method and field names.
+            minifyEnabled true
+
+            // Remove resources that are no longer referenced after code shrinking.
+            shrinkResources true
+
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
