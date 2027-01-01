@@ -17,6 +17,12 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.EditText;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.content.Context;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -67,7 +73,7 @@ public class MainActivity extends Activity {
             if (savedToken != null) {
                 AuthClient.verifySession(savedToken, new AuthClient.Callback() {
                     @Override public void onSuccess(String token) {
-                        showGameScreen();
+                        loadPlayerProfile(token);
                     }
 
                     @Override public void onError(String message) {
@@ -206,8 +212,7 @@ public class MainActivity extends Activity {
             @Override public void onSuccess(String token) {
                 try {
                     SessionStore.save(MainActivity.this, token);
-                    Toast.makeText(MainActivity.this, "Conta Google conectada.", Toast.LENGTH_SHORT).show();
-                    showGameScreen();
+                    loadPlayerProfile(token);
                 } catch (Exception storageError) {
                     restoreGoogleButton(button, "Não foi possível proteger a sessão neste aparelho.");
                 }
@@ -215,6 +220,144 @@ public class MainActivity extends Activity {
 
             @Override public void onError(String message) {
                 restoreGoogleButton(button, message);
+            }
+        });
+    }
+
+
+    private void loadPlayerProfile(String token) {
+        AuthClient.getProfile(token, new AuthClient.ProfileCallback() {
+            @Override public void onSuccess(String nickname) {
+                if (nickname == null || nickname.trim().isEmpty()) {
+                    showNicknameScreen(token);
+                } else {
+                    showGameScreen();
+                }
+            }
+
+            @Override public void onError(String message) {
+                if ("SESSION_INVALID".equals(message)) {
+                    SessionStore.clear(MainActivity.this);
+                    showAuthenticationScreen();
+                } else {
+                    Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
+    private void showNicknameScreen(String token) {
+        root.removeAllViews();
+        root.setBackgroundColor(0xFF07111B);
+
+        ImageView background = new ImageView(this);
+        background.setScaleType(ImageView.ScaleType.FIT_XY);
+        try (InputStream stream = getAssets().open("nickname.jpg")) {
+            Bitmap bitmap = BitmapFactory.decodeStream(stream);
+            background.setImageBitmap(bitmap);
+        } catch (Exception imageError) {
+            background.setBackgroundColor(0xFF07111B);
+        }
+        root.addView(background, new FrameLayout.LayoutParams(-1, -1));
+
+        root.post(() -> {
+            if (root.getWidth() == 0 || root.getHeight() == 0) return;
+            int width = root.getWidth();
+            int height = root.getHeight();
+            int left = (int) (width * 0.655f);
+            int fieldWidth = (int) (width * 0.29f);
+
+            TextView heading = new TextView(this);
+            heading.setText("IDENTIFIQUE-SE");
+            heading.setTextColor(0xFFE8F4FA);
+            heading.setTextSize(18);
+            heading.setLetterSpacing(0.16f);
+            heading.setTypeface(Typeface.DEFAULT_BOLD);
+            heading.setGravity(Gravity.CENTER);
+            FrameLayout.LayoutParams headingParams = new FrameLayout.LayoutParams(
+                    fieldWidth, (int) (height * 0.07f), Gravity.TOP | Gravity.LEFT);
+            headingParams.leftMargin = left;
+            headingParams.topMargin = (int) (height * 0.17f);
+            root.addView(heading, headingParams);
+
+            EditText nicknameInput = new EditText(this);
+            nicknameInput.setSingleLine(true);
+            nicknameInput.setTextSize(17);
+            nicknameInput.setTextColor(0xFFFFFFFF);
+            nicknameInput.setHintTextColor(0xFF9FB0BF);
+            nicknameInput.setHint("Seu nick no jogo");
+            nicknameInput.setTypeface(Typeface.DEFAULT_BOLD);
+            nicknameInput.setGravity(Gravity.CENTER);
+            nicknameInput.setPadding(dp(12), 0, dp(12), 0);
+            nicknameInput.setInputType(InputType.TYPE_CLASS_TEXT
+                    | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                    | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+            nicknameInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+            nicknameInput.setFilters(new InputFilter[] { new InputFilter.LengthFilter(16) });
+            nicknameInput.setBackground(rounded(0xD9081723, 10, 0xFF56B4E9, 2));
+            nicknameInput.setElevation(dp(5));
+            FrameLayout.LayoutParams inputParams = new FrameLayout.LayoutParams(
+                    fieldWidth, (int) (height * 0.105f), Gravity.TOP | Gravity.LEFT);
+            inputParams.leftMargin = left;
+            inputParams.topMargin = (int) (height * 0.29f);
+            root.addView(nicknameInput, inputParams);
+
+            Button confirmButton = new Button(this);
+            confirmButton.setText("CONFIRMAR NICK");
+            confirmButton.setAllCaps(false);
+            confirmButton.setTextSize(15);
+            confirmButton.setTextColor(0xFFFFFFFF);
+            confirmButton.setTypeface(Typeface.DEFAULT_BOLD);
+            confirmButton.setBackground(rounded(0xFF17658C, 10, 0xFF70C9F2, 2));
+            confirmButton.setElevation(dp(7));
+            FrameLayout.LayoutParams buttonParams = new FrameLayout.LayoutParams(
+                    fieldWidth, (int) (height * 0.105f), Gravity.TOP | Gravity.LEFT);
+            buttonParams.leftMargin = left;
+            buttonParams.topMargin = (int) (height * 0.51f);
+            root.addView(confirmButton, buttonParams);
+
+            Runnable submitNickname = () -> submitNickname(token, nicknameInput, confirmButton);
+            confirmButton.setOnClickListener(v -> submitNickname.run());
+            nicknameInput.setOnEditorActionListener((view, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_DONE) {
+                    submitNickname.run();
+                    return true;
+                }
+                return false;
+            });
+            nicknameInput.requestFocus();
+        });
+    }
+
+    private void submitNickname(String token, EditText input, Button button) {
+        String nickname = input.getText().toString().trim();
+        if (!nickname.matches("[A-Za-z0-9_]{3,16}")) {
+            Toast.makeText(this,
+                    "Use de 3 a 16 caracteres: letras, números ou _.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Object service = getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (service instanceof InputMethodManager) {
+            ((InputMethodManager) service).hideSoftInputFromWindow(input.getWindowToken(), 0);
+        }
+        input.setEnabled(false);
+        button.setEnabled(false);
+        button.setText("VERIFICANDO...");
+
+        AuthClient.saveNickname(token, nickname, new AuthClient.Callback() {
+            @Override public void onSuccess(String ignored) {
+                Toast.makeText(MainActivity.this, "Nick registrado.", Toast.LENGTH_SHORT).show();
+                showGameScreen();
+            }
+
+            @Override public void onError(String message) {
+                input.setEnabled(true);
+                button.setEnabled(true);
+                button.setText("CONFIRMAR NICK");
+                input.setError(message);
+                Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
     }
