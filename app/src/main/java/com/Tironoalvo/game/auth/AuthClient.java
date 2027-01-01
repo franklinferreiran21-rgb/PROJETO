@@ -153,8 +153,13 @@ public final class AuthClient {
                 JSONObject result = new JSONObject(response.toString());
                 if (status == 200) {
                     JSONObject user = result.optJSONObject("user");
-                    String nickname = user == null ? null : user.optString("player_nick", null);
-                    new Handler(Looper.getMainLooper()).post(() -> callback.onSuccess(nickname));
+                    String nickname = user == null ? null : user.optString("player_nick", "");
+                    boolean needsNickname = user == null || user.optBoolean("needs_nickname", false)
+                            || nickname == null || nickname.trim().isEmpty()
+                            || "null".equalsIgnoreCase(nickname);
+                    final String profileNickname = needsNickname ? null : nickname;
+                    new Handler(Looper.getMainLooper()).post(
+                            () -> callback.onSuccess(profileNickname));
                 } else {
                     String message = result.optString("error", "Não foi possível consultar o perfil.");
                     new Handler(Looper.getMainLooper()).post(() -> callback.onError(
