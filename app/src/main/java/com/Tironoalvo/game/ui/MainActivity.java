@@ -724,7 +724,7 @@ public class MainActivity extends Activity {
         panel.addView(progress, matchWrap());
 
         TextView reward = new TextView(this);
-        reward.setText("Recompensa: $ 5.000");
+        reward.setText("Recompensa: 5.000 dinheiro");
         reward.setTextColor(0xFFFFD66B);
         reward.setTextSize(15);
         reward.setTypeface(Typeface.DEFAULT_BOLD);
