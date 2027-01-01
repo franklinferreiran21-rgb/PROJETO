@@ -185,7 +185,7 @@ async function handle(request, env) {
     }
 
     let user = await env.AUTH_DB.prepare(
-      "SELECT id, username FROM users WHERE google_sub = ?"
+      "SELECT id, player_nick FROM users WHERE google_sub = ?"
     ).bind(googleUser.sub).first();
 
     if (!user) {
@@ -206,7 +206,7 @@ async function handle(request, env) {
         ).bind(googleUser.sub).first();
         if (!user) throw error;
       }
-      if (!user) user = { id, username };
+      if (!user) user = { id, player_nick: null };
     } else {
       await env.AUTH_DB.prepare(
         "UPDATE users SET email = ?, display_name = ? WHERE id = ?"
@@ -218,14 +218,15 @@ async function handle(request, env) {
       token,
       token_type: "Bearer",
       expires_in: SESSION_SECONDS,
-      user: { id: user.id, provider: "google", email: googleUser.email, name: googleUser.name },
+      user: { id: user.id, provider: "google", email: googleUser.email, name: googleUser.name, player_nick: user.player_nick || null, needs_nickname: !user.player_nick },
     });
   }
 
   if (request.method === "GET" && url.pathname === "/me") {
     const user = await authenticatedUser(request, env);
     if (!user) return json({ error: "Sessão inválida ou expirada." }, 401);
-    return json({ user: { id: user.id, username: user.username, player_nick: user.player_nick || null } });
+    const playerNick = user.player_nick || null;
+    return json({ user: { id: user.id, player_nick: playerNick, needs_nickname: playerNick === null } });
   }
 
   if (request.method === "POST" && url.pathname === "/profile/nick") {
