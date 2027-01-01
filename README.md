@@ -1,73 +1,75 @@
-# Projeto FPS 3D
+# Tiro no Alvo
 
-Base de um jogo Android nativo em Java, organizado para desenvolvimento incremental e edição no JStudio IDE.
+Projeto Android nativo em Java para um jogo de tiro em primeira pessoa, com renderização OpenGL ES 2.0 e backend Cloudflare Workers + D1 para autenticação e economia.
 
-## Conceito
-- FPS em primeira pessoa.
-- Câmera livre em primeira pessoa.
-- Base para mapa aberto 3D.
-- Analógico virtual no lado esquerdo.
-- Arrastar o lado direito da tela para controlar a visão.
-
-## Tecnologias
-- Java nativo para Android.
-- OpenGL ES 2.0 por meio de `GLSurfaceView`.
-- Gradle / Android Gradle Plugin.
-
-## Estrutura do projeto
+## Estrutura real do repositório
 
 ```text
 Projeto/
 ├── app/
+│   ├── build.gradle
 │   ├── proguard-rules.pro
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml
 │       │   ├── assets/
-│       │   │   └── README.md
-│       │   └── java/com/franklin/projeto/
-│       │       ├── ui/
-│       │       │   └── MainActivity.java
+│       │   ├── res/
+│       │   └── java/com/Tironoalvo/game/
+│       │       ├── auth/
+│       │       │   ├── AuthClient.java
+│       │       │   ├── EconomyClient.java
+│       │       │   └── SessionStore.java
 │       │       ├── game/
 │       │       │   ├── GameSurface.java
-│       │       │   ├── render/
-│       │       │   │   └── WorldRenderer.java
-│       │       │   └── world/
-│       │       │       └── README.md
-│       │       └── input/
-│       │           └── JoystickView.java
+│       │       │   └── render/WorldRenderer.java
+│       │       ├── input/JoystickView.java
+│       │       └── ui/
+│       │           ├── MainActivity.java
+│       │           ├── AwmLoadingView.java
+│       │           └── FireParticlesView.java
 │       └── test/
-│           └── java/com/franklin/projeto/README.md
+├── cloudflare/
+│   ├── auth-worker.js
+│   ├── migrations/
+│   ├── ECONOMY.md
+│   └── README.md
 ├── docs/
-│   └── ARCHITECTURE.md
+│   ├── ARCHITECTURE.md
+│   ├── API.md
+│   ├── SECURITY.md
+│   └── PROJECT_STRUCTURE.md
 ├── build.gradle
 ├── settings.gradle
 ├── gradle.properties
 └── README.md
 ```
 
-## Responsabilidades
-- `ui/`: Activity e integração da interface Android.
-- `game/`: ciclo do jogo e superfície de renderização.
-- `game/render/`: câmera, shaders e desenho OpenGL.
-- `game/world/`: futuro terreno, ambiente, entidades e colisões.
-- `input/`: controles por toque e analógico virtual.
-- `assets/`: modelos, texturas, áudio e dados de fases.
-- `docs/`: documentação técnica.
+## Módulos e responsabilidades
 
-## Estado atual
-A estrutura está organizada, mas o jogo ainda é uma fundação técnica: o renderizador desenha um plano simples. Terreno real, mapa aberto, colisões, modelos, armas, inimigos, áudio e menus ainda serão implementados.
+- **Android (app):** interface, entrada por toque, ciclo do jogo e apresentação dos dados recebidos do servidor.
+- **auth:** login, sessão, armazenamento seguro do token e cliente HTTP da economia.
+- **game:** superfície OpenGL e renderização; não deve conter regras de conta ou carteira.
+- **input:** joystick e controles de toque.
+- **cloudflare:** API Worker e migrações SQL do D1.
+- **docs:** arquitetura, rotas, segurança e mapa de pastas.
 
-## Compilação
-Importe o repositório como projeto Android Gradle no JStudio IDE, com Android SDK instalado, sincronize o Gradle e compile o módulo `app`. A configuração atual usa compile SDK 35 e mínimo Android 6.0 (API 23).
+## Backend
 
-## Autenticação e banco de dados
-
-O login/cadastro Android usa uma API Cloudflare Workers conectada ao D1. A configuração e as rotas estão documentadas em [cloudflare/README.md](cloudflare/README.md), e a migração do banco está em [cloudflare/migrations/0001_auth.sql](cloudflare/migrations/0001_auth.sql).
-
-- API: `https://tironoalvo-auth.franklinferreiran21.workers.dev`
 - Worker: `tironoalvo-auth`
-- Banco D1: `tironoalvo-auth`
-- Cliente Android: `app/src/main/java/com/Tironoalvo/game/auth/`
+- Endpoint: `https://tironoalvo-auth.franklinferreiran21.workers.dev`
+- D1: `tironoalvo-auth`
+- Binding: `AUTH_DB`
 
-O token de sessão é protegido localmente pelo Android Keystore. O teste final de cadastro/login deve ser feito no aparelho após atualizar o projeto no JStudio.
+A documentação de rotas está em [docs/API.md](docs/API.md). A autenticação e os limites conhecidos estão em [docs/SECURITY.md](docs/SECURITY.md). A economia tem regras próprias em [cloudflare/ECONOMY.md](cloudflare/ECONOMY.md).
+
+## Economia
+
+O servidor é a fonte de verdade para dinheiro, diamantes, missões e compras. Novas regras de saldo, recompensas e preços devem ser implementadas e validadas no Worker/D1, nunca confiadas ao cliente Android.
+
+## Estado e limitações
+
+A estrutura acima descreve os arquivos existentes no repositório; não significa que todos os sistemas planejados já estejam implementados. O renderizador e os sistemas de mundo ainda são uma base em desenvolvimento. Não há, nesta organização, promessa de que o APK foi compilado ou testado em aparelho.
+
+## Compilar
+
+Abra o repositório como projeto Gradle Android no JStudio/Android IDE, sincronize com o Android SDK compatível com `app/build.gradle` e compile o módulo `app`. Consulte [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) antes de adicionar novas classes.
