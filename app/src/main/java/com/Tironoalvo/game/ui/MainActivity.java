@@ -45,6 +45,7 @@ import java.util.concurrent.Executor;
 import java.io.InputStream;
 
 import com.Tironoalvo.game.auth.AuthClient;
+import com.Tironoalvo.game.auth.EconomyClient;
 import com.Tironoalvo.game.auth.SessionStore;
 import com.Tironoalvo.game.game.GameSurface;
 import com.Tironoalvo.game.input.JoystickView;
@@ -61,6 +62,9 @@ public class MainActivity extends Activity {
     private String playerNickname = "Jogador";
     private String playerGameId = "";
     private String googleProfilePhotoUrl = "";
+    private String activeSessionToken = "";
+    private TextView moneyBalanceView;
+    private TextView diamondBalanceView;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -307,6 +311,7 @@ public class MainActivity extends Activity {
 
 
     private void loadPlayerProfile(String token) {
+        activeSessionToken = token;
         showLoadingScreen("Consultando perfil no servidor...", null, 70f);
         AuthClient.getProfile(token, new AuthClient.ProfileCallback() {
             @Override public void onSuccess(String nickname, String gameId) {
@@ -546,11 +551,12 @@ public class MainActivity extends Activity {
         root.addView(balances, balancesParams);
 
         TextView coins = new TextView(this);
-        coins.setText("🪙 0");
+        coins.setText("🪙 —");
         coins.setTextColor(Color.WHITE);
         coins.setTextSize(14);
         coins.setTypeface(Typeface.DEFAULT_BOLD);
         coins.setGravity(Gravity.CENTER);
+        moneyBalanceView = coins;
         balances.addView(coins, new LinearLayout.LayoutParams(0, -1, 1));
 
         View separator = new View(this);
@@ -558,11 +564,12 @@ public class MainActivity extends Activity {
         balances.addView(separator, new LinearLayout.LayoutParams(dp(1), dp(24)));
 
         TextView diamonds = new TextView(this);
-        diamonds.setText("💎 0");
+        diamonds.setText("💎 —");
         diamonds.setTextColor(Color.WHITE);
         diamonds.setTextSize(14);
         diamonds.setTypeface(Typeface.DEFAULT_BOLD);
         diamonds.setGravity(Gravity.CENTER);
+        diamondBalanceView = diamonds;
         balances.addView(diamonds, new LinearLayout.LayoutParams(0, -1, 1));
 
         // Configurações: alvo de toque compacto, com tela própria.
@@ -600,7 +607,10 @@ public class MainActivity extends Activity {
             item.setGravity(Gravity.CENTER);
             item.setSingleLine(true);
             item.setBackgroundColor(Color.TRANSPARENT);
-            item.setEnabled(false);
+            boolean missionsEnabled = "Missões".equals(label);
+            item.setEnabled(missionsEnabled);
+            item.setAlpha(missionsEnabled ? 1f : 0.55f);
+            if (missionsEnabled) item.setOnClickListener(v -> showMissionsScreen());
             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
                     -1, dp(36));
             itemParams.bottomMargin = dp(4);
@@ -631,6 +641,168 @@ public class MainActivity extends Activity {
         playParams.bottomMargin = dp(25);
         root.addView(play, playParams);
         play.setOnClickListener(v -> showGameplayScreen());
+        refreshWalletBalances();
+    }
+
+
+    private void refreshWalletBalances() {
+        final String token = activeSessionToken;
+        if (token == null || token.isEmpty()) return;
+        EconomyClient.getWallet(token, new EconomyClient.Callback() {
+            @Override public void onSuccess(org.json.JSONObject result) {
+                if (moneyBalanceView != null) {
+                    moneyBalanceView.setText("🪙 " + result.optLong("money", 0));
+                }
+                if (diamondBalanceView != null) {
+                    diamondBalanceView.setText("💎 " + result.optLong("diamonds", 0));
+                }
+            }
+
+            @Override public void onError(String message, int statusCode) {
+                if (statusCode == 401) {
+                    Toast.makeText(MainActivity.this, "Sessão expirada. Entre novamente.", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
+    private void showMissionsScreen() {
+        root.removeAllViews();
+        root.setBackgroundColor(0xFF07111B);
+        ImageView background = new ImageView(this);
+        background.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        try (InputStream stream = getAssets().open("lobby_profile.jpg")) {
+            background.setImageBitmap(BitmapFactory.decodeStream(stream));
+        } catch (Exception imageError) {
+            background.setBackgroundColor(0xFF07111B);
+        }
+        root.addView(background, new FrameLayout.LayoutParams(-1, -1));
+        View shade = new View(this);
+        shade.setBackgroundColor(0xB807111B);
+        root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setPadding(dp(24), dp(22), dp(24), dp(22));
+        panel.setBackground(rounded(0xF01B2935, 18, 0x665D7180, 1));
+        int panelWidth = Math.min(dp(440),
+                (int) (getResources().getDisplayMetrics().widthPixels * 0.84f));
+        root.addView(panel, new FrameLayout.LayoutParams(panelWidth, -2, Gravity.CENTER));
+
+        TextView heading = new TextView(this);
+        heading.setText("MISSÕES");
+        heading.setTextColor(Color.WHITE);
+        heading.setTextSize(20);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setGravity(Gravity.CENTER);
+        panel.addView(heading, matchWrap());
+
+        TextView missionName = new TextView(this);
+        missionName.setText("Missão 1 — Crie sua conta");
+        missionName.setTextColor(Color.WHITE);
+        missionName.setTextSize(17);
+        missionName.setTypeface(Typeface.DEFAULT_BOLD);
+        missionName.setGravity(Gravity.CENTER);
+        missionName.setPadding(0, dp(24), 0, dp(8));
+        panel.addView(missionName, matchWrap());
+
+        TextView description = new TextView(this);
+        description.setText("Crie sua conta no Tiro no Alvo.");
+        description.setTextColor(0xFFD5DEE5);
+        description.setTextSize(13);
+        description.setGravity(Gravity.CENTER);
+        panel.addView(description, matchWrap());
+
+        TextView progress = new TextView(this);
+        progress.setText("Progresso: verificando...");
+        progress.setTextColor(Color.WHITE);
+        progress.setTextSize(15);
+        progress.setTypeface(Typeface.DEFAULT_BOLD);
+        progress.setGravity(Gravity.CENTER);
+        progress.setPadding(0, dp(18), 0, dp(8));
+        panel.addView(progress, matchWrap());
+
+        TextView reward = new TextView(this);
+        reward.setText("Recompensa: $ 5.000");
+        reward.setTextColor(0xFFFFD66B);
+        reward.setTextSize(15);
+        reward.setTypeface(Typeface.DEFAULT_BOLD);
+        reward.setGravity(Gravity.CENTER);
+        reward.setPadding(0, dp(4), 0, dp(18));
+        panel.addView(reward, matchWrap());
+
+        Button claim = actionButton("VERIFICANDO MISSÃO...", true);
+        claim.setEnabled(false);
+        panel.addView(claim, matchWrap());
+
+        Button back = actionButton("VOLTAR AO LOBBY", false);
+        LinearLayout.LayoutParams backParams = matchWrap();
+        backParams.topMargin = dp(10);
+        panel.addView(back, backParams);
+        back.setOnClickListener(v -> showGameScreen());
+
+        final String token = activeSessionToken;
+        if (token == null || token.isEmpty()) {
+            progress.setText("Faça login para consultar a missão.");
+            claim.setText("LOGIN NECESSÁRIO");
+            return;
+        }
+        EconomyClient.getMissions(token, new EconomyClient.Callback() {
+            @Override public void onSuccess(org.json.JSONObject result) {
+                org.json.JSONArray missions = result.optJSONArray("missions");
+                org.json.JSONObject mission = missions == null ? null : missions.optJSONObject(0);
+                if (mission == null) {
+                    progress.setText("Missão indisponível.");
+                    claim.setText("INDISPONÍVEL");
+                    return;
+                }
+                boolean claimed = mission.optBoolean("claimed", false);
+                progress.setText("Progresso: " + mission.optInt("progress", 0)
+                        + "/" + mission.optInt("target", 1));
+                if (claimed) {
+                    claim.setText("RECOMPENSA RESGATADA");
+                    claim.setEnabled(false);
+                } else {
+                    claim.setText("RESGATAR 5.000");
+                    claim.setEnabled(true);
+                    claim.setOnClickListener(v -> {
+                        claim.setEnabled(false);
+                        claim.setText("VALIDANDO NO SERVIDOR...");
+                        EconomyClient.claimMission(token, "create_account",
+                                new EconomyClient.Callback() {
+                            @Override public void onSuccess(org.json.JSONObject response) {
+                                Toast.makeText(MainActivity.this,
+                                        "Missão concluída: +5.000 dinheiro.",
+                                        Toast.LENGTH_LONG).show();
+                                org.json.JSONObject wallet = response.optJSONObject("wallet");
+                                if (wallet != null) {
+                                    if (moneyBalanceView != null) {
+                                        moneyBalanceView.setText("🪙 " + wallet.optLong("money", 0));
+                                    }
+                                    if (diamondBalanceView != null) {
+                                        diamondBalanceView.setText("💎 " + wallet.optLong("diamonds", 0));
+                                    }
+                                }
+                                showMissionsScreen();
+                            }
+
+                            @Override public void onError(String message, int statusCode) {
+                                Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                                showMissionsScreen();
+                            }
+                        });
+                    });
+                }
+            }
+
+            @Override public void onError(String message, int statusCode) {
+                progress.setText("Não foi possível validar no servidor.");
+                claim.setText(statusCode == 401 ? "LOGIN NECESSÁRIO" : "TENTE NOVAMENTE");
+                claim.setEnabled(false);
+                Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void loadGoogleProfilePhoto(ImageView imageView) {
