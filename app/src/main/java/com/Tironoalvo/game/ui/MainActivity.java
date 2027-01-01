@@ -115,6 +115,10 @@ public class MainActivity extends Activity {
      * Usa a mesma arte loading.jpg da tela de entrada do Google.
      */
     private void showLoadingScreen(String message, Runnable retryAction) {
+        showLoadingScreen(message, retryAction, 0f);
+    }
+
+    private void showLoadingScreen(String message, Runnable retryAction, float progressValue) {
         if (root == null) return;
         root.removeAllViews();
         root.setBackgroundColor(0xFF07111B);
@@ -153,6 +157,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams animationParams =
                 new LinearLayout.LayoutParams(-1, dp(92));
         animationParams.topMargin = dp(4);
+        awmLoading.setProgress(progressValue);
         loadingPanel.addView(awmLoading, animationParams);
 
         if (retryAction != null) {
@@ -294,7 +299,7 @@ public class MainActivity extends Activity {
     }
 
     private void sendGoogleToken(String idToken, Button button) {
-        showLoadingScreen("Autenticando sua conta...", null);
+        showLoadingScreen("Enviando autenticação ao servidor...", null, 20f);
         AuthClient.authenticateGoogle(idToken, new AuthClient.Callback() {
             @Override public void onSuccess(String token) {
                 try {
