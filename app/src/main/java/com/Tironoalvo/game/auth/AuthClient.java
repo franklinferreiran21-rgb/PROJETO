@@ -23,7 +23,7 @@ public final class AuthClient {
     }
 
     public interface ProfileCallback {
-        void onSuccess(String nickname);
+        void onSuccess(String nickname, String gameId);
         void onError(String message);
     }
 
@@ -154,12 +154,13 @@ public final class AuthClient {
                 if (status == 200) {
                     JSONObject user = result.optJSONObject("user");
                     String nickname = user == null ? null : user.optString("player_nick", "");
+                    String gameId = user == null ? "" : user.optString("id", "");
                     boolean needsNickname = user == null || user.optBoolean("needs_nickname", false)
                             || nickname == null || nickname.trim().isEmpty()
                             || "null".equalsIgnoreCase(nickname);
                     final String profileNickname = needsNickname ? null : nickname;
                     new Handler(Looper.getMainLooper()).post(
-                            () -> callback.onSuccess(profileNickname));
+                            () -> callback.onSuccess(profileNickname, gameId));
                 } else {
                     String message = result.optString("error", "Não foi possível consultar o perfil.");
                     new Handler(Looper.getMainLooper()).post(() -> callback.onError(
