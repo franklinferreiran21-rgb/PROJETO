@@ -121,21 +121,21 @@ public class MainActivity extends Activity {
     private void showLoadingScreen(String message, Runnable retryAction, float progressValue) {
         if (root == null) return;
         root.removeAllViews();
-        root.setBackgroundColor(0xFF07111B);
+        root.setBackgroundColor(Color.BLACK);
 
         ImageView background = new ImageView(this);
         background.setScaleType(ImageView.ScaleType.CENTER_CROP);
         try (InputStream stream = getAssets().open("loading.jpg")) {
             background.setImageBitmap(BitmapFactory.decodeStream(stream));
         } catch (Exception imageError) {
-            background.setBackgroundColor(0xFF07111B);
+            background.setBackgroundColor(Color.BLACK);
         }
         root.addView(background, new FrameLayout.LayoutParams(-1, -1));
 
         View shade = new View(this);
         shade.setBackground(new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] { 0x0007111B, 0x6607111B, 0xE807111B }));
+                new int[] { 0x00000000, 0x66000000, 0xE8000000 }));
         FrameLayout.LayoutParams shadeParams =
                 new FrameLayout.LayoutParams(-1, dp(190), Gravity.BOTTOM);
         root.addView(shade, shadeParams);
@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
 
         TextView status = new TextView(this);
         status.setText(message == null ? "Carregando..." : message);
-        status.setTextColor(0xFFF2F5F7);
+        status.setTextColor(Color.WHITE);
         status.setTextSize(14);
         status.setTypeface(Typeface.DEFAULT_BOLD);
         status.setGravity(Gravity.CENTER);
@@ -478,8 +478,9 @@ public class MainActivity extends Activity {
         button.setTextColor(white);
         button.setMinHeight(dp(48));
         button.setPadding(dp(12), 0, dp(12), 0);
-        button.setBackground(rounded(primary ? 0xFF287DA8 : 0xFF263946,
-                12, primary ? 0xFF56B4E9 : 0xFF425766, 1));
+        button.setBackground(rounded(primary ? Color.WHITE : 0xFF263946,
+                12, primary ? 0xFFFFFFFF : 0xFF425766, 1));
+        if (primary) button.setTextColor(Color.BLACK);
         return button;
     }
 
