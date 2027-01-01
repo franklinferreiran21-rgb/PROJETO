@@ -25,9 +25,15 @@ public class AwmLoadingView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final List<Particle> particles = new ArrayList<>();
     private final Random random = new Random();
-    private float progress;
+    private volatile float progress;
     private float flamePhase;
     private long lastFrame;
+
+    /** Define o progresso real informado pelas etapas do carregamento. */
+    public void setProgress(float value) {
+        progress = Math.max(0f, Math.min(100f, value));
+        postInvalidateOnAnimation();
+    }
 
     public AwmLoadingView(Context context) {
         super(context);
@@ -54,11 +60,6 @@ public class AwmLoadingView extends View {
         float delta = Math.min(32f, Math.max(0f, now - lastFrame));
         lastFrame = now;
 
-        progress += delta * (100f / 4600f);
-        if (progress >= 100f) {
-            progress = 0f;
-            particles.clear();
-        }
         flamePhase += delta * 0.015f;
 
         float bulletTip = trackStart + trackWidth * (progress / 100f);
