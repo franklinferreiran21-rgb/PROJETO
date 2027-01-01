@@ -5,6 +5,8 @@ import android.app.Dialog;
 import android.os.Build;
 import android.os.Bundle;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -14,6 +16,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -28,6 +31,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import java.util.concurrent.Executor;
+import java.io.InputStream;
 
 import com.Tironoalvo.game.auth.AuthClient;
 import com.Tironoalvo.game.auth.SessionStore;
@@ -95,56 +99,60 @@ public class MainActivity extends Activity {
 
     private void showAuthenticationScreen() {
         root.removeAllViews();
-        root.setBackgroundColor(Color.TRANSPARENT);
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER);
-        card.setPadding(dp(24), dp(24), dp(24), dp(24));
-        card.setBackground(rounded(0xB21C2B38, 22, 0xAA718796, 1));
-        card.setElevation(dp(10));
+        root.setBackgroundColor(0xFF07111B);
 
-        TextView logo = new TextView(this);
-        logo.setText("TA");
-        logo.setTextColor(white);
-        logo.setTextSize(20);
-        logo.setTypeface(Typeface.DEFAULT_BOLD);
-        logo.setGravity(Gravity.CENTER);
-        logo.setBackground(rounded(0xFF287DA8, 18, 0xFF56B4E9, 1));
-        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(54), dp(54));
-        logoParams.gravity = Gravity.CENTER_HORIZONTAL;
-        card.addView(logo, logoParams);
+        // Full-screen artwork loaded from app/src/main/assets/loading.jpg.
+        ImageView background = new ImageView(this);
+        background.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        try (InputStream stream = getAssets().open("loading.jpg")) {
+            Bitmap bitmap = BitmapFactory.decodeStream(stream);
+            background.setImageBitmap(bitmap);
+        } catch (Exception imageError) {
+            background.setBackgroundColor(0xFF07111B);
+        }
+        root.addView(background, new FrameLayout.LayoutParams(-1, -1));
 
-        TextView title = new TextView(this);
-        title.setText("Tiro no Alvo");
-        title.setTextColor(white);
-        title.setTextSize(25);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams titleParams = matchWrap();
-        titleParams.topMargin = dp(14);
-        card.addView(title, titleParams);
+        // Subtle dark fade at the bottom keeps the sign-in action readable.
+        View bottomShade = new View(this);
+        GradientDrawable shade = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] { 0x0007111B, 0xB807111B, 0xF507111B });
+        bottomShade.setBackground(shade);
+        FrameLayout.LayoutParams shadeParams = new FrameLayout.LayoutParams(
+                -1, dp(250), Gravity.BOTTOM);
+        root.addView(bottomShade, shadeParams);
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("Entre com sua conta Google");
-        subtitle.setTextColor(muted);
-        subtitle.setTextSize(13);
-        subtitle.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams subtitleParams = matchWrap();
-        subtitleParams.topMargin = dp(6);
-        subtitleParams.bottomMargin = dp(20);
-        card.addView(subtitle, subtitleParams);
+        TextView prompt = new TextView(this);
+        prompt.setText("SUA MISSÃO COMEÇA AQUI");
+        prompt.setTextColor(0xFFE7EDF2);
+        prompt.setTextSize(11);
+        prompt.setLetterSpacing(0.18f);
+        prompt.setTypeface(Typeface.DEFAULT_BOLD);
+        prompt.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams promptParams = new FrameLayout.LayoutParams(
+                -1, dp(24), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        promptParams.bottomMargin = dp(116);
+        root.addView(prompt, promptParams);
 
-        Button googleButton = actionButton("Continuar com Google", true);
-        card.addView(googleButton, new LinearLayout.LayoutParams(-1, dp(50)));
+        Button googleButton = new Button(this);
+        googleButton.setText("Continuar com Google");
+        googleButton.setAllCaps(false);
+        googleButton.setTextSize(16);
+        googleButton.setTypeface(Typeface.DEFAULT_BOLD);
+        googleButton.setTextColor(0xFF202124);
+        googleButton.setGravity(Gravity.CENTER);
+        googleButton.setMinHeight(dp(58));
+        googleButton.setPadding(dp(22), 0, dp(22), 0);
+        googleButton.setCompoundDrawablesWithIntrinsicBounds(
+                R.drawable.ic_google_logo, 0, 0, 0);
+        googleButton.setCompoundDrawablePadding(dp(14));
+        googleButton.setBackground(rounded(0xFFFFFFFF, 15, 0xFFDADCE0, 1));
+        googleButton.setElevation(dp(9));
+        FrameLayout.LayoutParams buttonParams = new FrameLayout.LayoutParams(
+                dp(300), dp(58), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        buttonParams.bottomMargin = dp(42);
+        root.addView(googleButton, buttonParams);
         googleButton.setOnClickListener(v -> beginGoogleSignIn(googleButton));
-
-        FrameLayout.LayoutParams cardParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER);
-        cardParams.leftMargin = dp(24);
-        cardParams.rightMargin = dp(24);
-        root.addView(card, cardParams);
-        addConfigButton();
     }
 
     private void beginGoogleSignIn(Button button) {
