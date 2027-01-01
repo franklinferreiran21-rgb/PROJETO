@@ -30,7 +30,6 @@ import java.net.URL;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -142,24 +141,19 @@ public class MainActivity extends Activity {
         loadingPanel.setGravity(Gravity.CENTER);
         loadingPanel.setPadding(dp(24), dp(12), dp(24), dp(22));
 
-        LinearLayout statusRow = new LinearLayout(this);
-        statusRow.setOrientation(LinearLayout.HORIZONTAL);
-        statusRow.setGravity(Gravity.CENTER);
-        ProgressBar progress = new ProgressBar(this);
-        progress.setIndeterminate(true);
-        statusRow.addView(progress, new LinearLayout.LayoutParams(dp(25), dp(25)));
-
         TextView status = new TextView(this);
         status.setText(message == null ? "Carregando..." : message);
         status.setTextColor(0xFFF2F5F7);
         status.setTextSize(14);
         status.setTypeface(Typeface.DEFAULT_BOLD);
-        status.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams statusParams =
-                new LinearLayout.LayoutParams(-2, dp(42));
-        statusParams.leftMargin = dp(14);
-        statusRow.addView(status, statusParams);
-        loadingPanel.addView(statusRow, new LinearLayout.LayoutParams(-1, -2));
+        status.setGravity(Gravity.CENTER);
+        loadingPanel.addView(status, new LinearLayout.LayoutParams(-1, dp(34)));
+
+        AwmLoadingView awmLoading = new AwmLoadingView(this);
+        LinearLayout.LayoutParams animationParams =
+                new LinearLayout.LayoutParams(-1, dp(92));
+        animationParams.topMargin = dp(4);
+        loadingPanel.addView(awmLoading, animationParams);
 
         if (retryAction != null) {
             Button retry = actionButton("TENTAR NOVAMENTE", true);
