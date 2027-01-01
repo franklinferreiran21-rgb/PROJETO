@@ -199,6 +199,12 @@ public class MainActivity extends Activity {
                                     GoogleIdTokenCredential googleCredential =
                                             GoogleIdTokenCredential.createFrom(
                                                     ((CustomCredential) credential).getData());
+                                    Uri photoUri = googleCredential.getProfilePictureUri();
+                                    if (photoUri != null) {
+                                        googleProfilePhotoUrl = photoUri.toString();
+                                        getSharedPreferences("google_profile", MODE_PRIVATE)
+                                                .edit().putString("photo_url", googleProfilePhotoUrl).apply();
+                                    }
                                     sendGoogleToken(googleCredential.getIdToken(), button);
                                 } catch (Exception parseError) {
                                     restoreGoogleButton(button, "Não foi possível ler a conta Google.");
@@ -453,7 +459,7 @@ public class MainActivity extends Activity {
         profile.setPadding(0, 0, 0, 0);
         GradientDrawable avatar = new GradientDrawable(); avatar.setShape(GradientDrawable.OVAL);
         avatar.setColor(Color.WHITE); avatar.setStroke(dp(2), 0xFF56B4E9);
-        profile.setBackground(avatar); profile.setElevation(dp(7));
+        profile.setBackground(avatar); profile.setElevation(dp(7)); profile.setClipToOutline(true);
         FrameLayout.LayoutParams profileParams = new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP | Gravity.LEFT);
         profileParams.leftMargin = dp(16); profileParams.topMargin = dp(14);
         root.addView(profile, profileParams);
