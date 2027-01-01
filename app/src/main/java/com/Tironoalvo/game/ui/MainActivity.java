@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
         try {
             String savedToken = SessionStore.read(this);
             if (savedToken != null) {
-                showLoadingScreen("Verificando sua conta...", null);
+                showLoadingScreen("Verificando sua conta...", null, 10f);
                 verifyStoredSession(savedToken);
             } else {
                 showAuthenticationScreen();
@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
         showLoadingScreen("Verificando sua conta...", null);
         AuthClient.verifySession(token, new AuthClient.Callback() {
             @Override public void onSuccess(String verifiedToken) {
-                showLoadingScreen("Carregando perfil...", null);
+                showLoadingScreen("Consultando perfil no servidor...", null, 70f);
                 loadPlayerProfile(verifiedToken);
             }
 
@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
                     SessionStore.clear(MainActivity.this);
                     showAuthenticationScreen();
                 } else {
-                    showLoadingScreen(message, () -> verifyStoredSession(token));
+                    showLoadingScreen(message, () -> verifyStoredSession(token), 10f);
                 }
             }
         });
@@ -337,7 +337,7 @@ public class MainActivity extends Activity {
                     SessionStore.clear(MainActivity.this);
                     showAuthenticationScreen();
                 } else {
-                    showLoadingScreen(message, () -> loadPlayerProfile(token));
+                    showLoadingScreen(message, () -> loadPlayerProfile(token), 70f);
                 }
             }
         });
