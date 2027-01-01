@@ -75,6 +75,54 @@ public final class AuthClient {
         }, "auth-request").start();
     }
 
+    public static void authenticateGoogle(String idToken, Callback callback) {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL(BASE_URL + "/google");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(20000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                connection.setRequestProperty("Accept", "application/json");
+
+                JSONObject body = new JSONObject();
+                body.put("id_token", idToken);
+                byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+                connection.setFixedLengthStreamingMode(bytes.length);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(bytes);
+                }
+
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 200 && status < 300
+                        ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder response = new StringBuilder();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) response.append(line);
+                    }
+                }
+                JSONObject result = new JSONObject(response.toString());
+                if (status >= 200 && status < 300) {
+                    String token = result.optString("token", "");
+                    if (token.isEmpty()) throw new Exception("Resposta inválida do servidor.");
+                    postSuccess(callback, token);
+                } else {
+                    postError(callback, result.optString("error", "Não foi possível autenticar com Google."));
+                }
+            } catch (Exception error) {
+                postError(callback, "Não foi possível conectar ao servidor de autenticação.");
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "google-auth-request").start();
+    }
+
     public static void verifySession(String token, Callback callback) {
         new Thread(() -> {
             HttpURLConnection connection = null;
