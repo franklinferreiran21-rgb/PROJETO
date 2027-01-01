@@ -153,9 +153,9 @@ async function handle(request, env) {
 
   if (request.method === "POST" && url.pathname === "/login") {
     const body = await readBody(request);
-    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+    const username = typeof body.username === "string" ? body.username.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    if (!/^[a-z0-9_]{3,24}$/.test(username) || password.length === 0 || new TextEncoder().encode(password).length > 128) {
+    if (!/^[A-Za-z0-9_]{3,24}$/.test(username) || password.length === 0 || new TextEncoder().encode(password).length > 128) {
       return json({ error: "Usuário ou senha inválidos." }, 400);
     }
     if (!await rateLimit(request, env, username)) return json({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
