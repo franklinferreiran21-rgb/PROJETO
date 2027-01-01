@@ -362,7 +362,7 @@ public class MainActivity extends Activity {
                 try {
                     String savedToken = SessionStore.read(MainActivity.this);
                     if (savedToken != null) loadPlayerProfile(savedToken);
-                } catch (Exception ignored) { showAuthenticationScreen(); }
+                } catch (Exception profileException) { showAuthenticationScreen(); }
             }
 
             @Override public void onError(String message) {
