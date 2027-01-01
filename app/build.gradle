@@ -28,8 +28,9 @@ android {
 }
 
 dependencies {
-    // Google Credential Manager and Google Sign-In
+    // Google Credential Manager and Google Sign-In.
+    // googleid 1.1.1 is used to retain compatibility with minSdk 23.
     implementation "androidx.credentials:credentials:1.6.0"
     implementation "androidx.credentials:credentials-play-services-auth:1.6.0"
-    implementation "com.google.android.libraries.identity.googleid:googleid:1.2.1"
+    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
 }
