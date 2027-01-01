@@ -13,12 +13,21 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+
+import java.util.concurrent.Executor;
 
 import com.Tironoalvo.game.auth.AuthClient;
 import com.Tironoalvo.game.auth.SessionStore;
@@ -31,6 +40,9 @@ public class MainActivity extends Activity {
     private int white = Color.WHITE;
     private int muted = 0xFF9FB0BF;
     private int accent = 0xFF56B4E9;
+    private static final String GOOGLE_WEB_CLIENT_ID =
+            "842770173252-od00acupo6o5m4g6liiaasgd7qgqksh6.apps.googleusercontent.com";
+    private CredentialManager credentialManager;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -83,18 +95,11 @@ public class MainActivity extends Activity {
 
     private void showAuthenticationScreen() {
         root.removeAllViews();
-        // A tela de login fica transparente para funcionar como uma camada de interface.
         root.setBackgroundColor(Color.TRANSPARENT);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setBackgroundColor(Color.TRANSPARENT);
-        scroll.setPadding(dp(18), dp(12), dp(18), dp(12));
-
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(22), dp(16), dp(22), dp(16));
+        card.setGravity(Gravity.CENTER);
+        card.setPadding(dp(24), dp(24), dp(24), dp(24));
         card.setBackground(rounded(0xB21C2B38, 22, 0xAA718796, 1));
         card.setElevation(dp(10));
 
@@ -116,127 +121,98 @@ public class MainActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams titleParams = matchWrap();
-        titleParams.topMargin = dp(12);
+        titleParams.topMargin = dp(14);
         card.addView(title, titleParams);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Entre para continuar sua jornada");
+        subtitle.setText("Entre com sua conta Google");
         subtitle.setTextColor(muted);
         subtitle.setTextSize(13);
         subtitle.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subtitleParams = matchWrap();
-        subtitleParams.topMargin = dp(5);
-        subtitleParams.bottomMargin = dp(12);
+        subtitleParams.topMargin = dp(6);
+        subtitleParams.bottomMargin = dp(20);
         card.addView(subtitle, subtitleParams);
 
-        final EditText username = field("Nome de usuário", false);
-        final EditText password = field("Senha", true);
-        final EditText confirmPassword = field("Confirme sua senha", true);
-        confirmPassword.setVisibility(View.GONE);
-        card.addView(label("USUÁRIO"));
-        card.addView(username, fieldParams());
-        card.addView(label("SENHA"));
-        card.addView(password, fieldParams());
-        card.addView(label("CONFIRMAÇÃO"));
-        card.addView(confirmPassword, fieldParams());
+        Button googleButton = actionButton("Continuar com Google", true);
+        card.addView(googleButton, new LinearLayout.LayoutParams(-1, dp(50)));
+        googleButton.setOnClickListener(v -> beginGoogleSignIn(googleButton));
 
-        final Button submit = actionButton("Entrar", true);
-        LinearLayout.LayoutParams submitParams = matchWrap();
-        submitParams.topMargin = dp(12);
-        card.addView(submit, submitParams);
-
-        final TextView mode = new TextView(this);
-        mode.setText("Não tem uma conta?  Criar cadastro");
-        mode.setTextColor(accent);
-        mode.setTextSize(13);
-        mode.setGravity(Gravity.CENTER);
-        mode.setPadding(0, dp(16), 0, dp(8));
-        card.addView(mode, matchWrap());
-
-        final boolean[] registering = {false};
-        mode.setOnClickListener(v -> {
-            registering[0] = !registering[0];
-            confirmPassword.setVisibility(registering[0] ? View.VISIBLE : View.GONE);
-            submit.setText(registering[0] ? "Criar conta" : "Entrar");
-            mode.setText(registering[0]
-                    ? "Já tem uma conta?  Entrar"
-                    : "Não tem uma conta?  Criar cadastro");
-        });
-        submit.setOnClickListener(v -> {
-            String userValue = username.getText().toString().trim();
-            String passwordValue = password.getText().toString();
-            if (registering[0] && !passwordValue.equals(confirmPassword.getText().toString())) {
-                Toast.makeText(this, "As senhas não coincidem.", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (userValue.length() < 3 || userValue.length() > 24) {
-                Toast.makeText(this, "O usuário deve ter de 3 a 24 caracteres.", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (registering[0] && passwordValue.length() < 10) {
-                Toast.makeText(this, "A senha deve ter pelo menos 10 caracteres.", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            submit.setEnabled(false);
-            submit.setText("Conectando...");
-            AuthClient.authenticate(registering[0], userValue, passwordValue,
-                    new AuthClient.Callback() {
-                @Override public void onSuccess(String token) {
-                    try {
-                        SessionStore.save(MainActivity.this, token);
-                        submit.setEnabled(true);
-                        Toast.makeText(MainActivity.this, "Autenticação concluída.", Toast.LENGTH_SHORT).show();
-                        showGameScreen();
-                    } catch (Exception storageError) {
-                        submit.setEnabled(true);
-                        submit.setText(registering[0] ? "Criar conta" : "Entrar");
-                        Toast.makeText(MainActivity.this,
-                                "Não foi possível proteger a sessão neste aparelho.", Toast.LENGTH_LONG).show();
-                    }
-                }
-
-                @Override public void onError(String message) {
-                    submit.setEnabled(true);
-                    submit.setText(registering[0] ? "Criar conta" : "Entrar");
-                    Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
-                }
-            });
-        });
-
-        // O ScrollView ocupa a tela inteira: em aparelhos baixos o conteúdo rola
-        // dentro da área disponível, em vez de ultrapassar os limites da tela.
-        scroll.addView(card, new ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        FrameLayout.LayoutParams scrollParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-        root.addView(scroll, scrollParams);
+        FrameLayout.LayoutParams cardParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER);
+        cardParams.leftMargin = dp(24);
+        cardParams.rightMargin = dp(24);
+        root.addView(card, cardParams);
         addConfigButton();
     }
 
-    private TextView label(String text) {
-        TextView view = new TextView(this);
-        view.setText(text);
-        view.setTextColor(0xFFB9C9D4);
-        view.setTextSize(10);
-        view.setTypeface(Typeface.DEFAULT_BOLD);
-        LinearLayout.LayoutParams p = matchWrap();
-        p.topMargin = dp(10);
-        view.setLayoutParams(p);
-        return view;
+    private void beginGoogleSignIn(Button button) {
+        button.setEnabled(false);
+        button.setText("Conectando ao Google...");
+        try {
+            if (credentialManager == null) credentialManager = CredentialManager.create(this);
+            GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
+                    .setServerClientId(GOOGLE_WEB_CLIENT_ID)
+                    .setFilterByAuthorizedAccounts(false)
+                    .setAutoSelectEnabled(false)
+                    .build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                    .addCredentialOption(googleIdOption)
+                    .build();
+            Executor mainExecutor = command -> runOnUiThread(command);
+            credentialManager.getCredentialAsync(
+                    this, request, new android.os.CancellationSignal(), mainExecutor,
+                    new androidx.credentials.CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override public void onResult(GetCredentialResponse response) {
+                            Credential credential = response.getCredential();
+                            if (credential instanceof CustomCredential
+                                    && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                                    .equals(((CustomCredential) credential).getType())) {
+                                try {
+                                    GoogleIdTokenCredential googleCredential =
+                                            GoogleIdTokenCredential.createFrom(
+                                                    ((CustomCredential) credential).getData());
+                                    sendGoogleToken(googleCredential.getIdToken(), button);
+                                } catch (Exception parseError) {
+                                    restoreGoogleButton(button, "Não foi possível ler a conta Google.");
+                                }
+                            } else {
+                                restoreGoogleButton(button, "Tipo de credencial Google não reconhecido.");
+                            }
+                        }
+
+                        @Override public void onError(GetCredentialException error) {
+                            restoreGoogleButton(button, "Login Google cancelado ou indisponível.");
+                        }
+                    });
+        } catch (Exception error) {
+            restoreGoogleButton(button, "Não foi possível iniciar o login Google.");
+        }
     }
 
-    private EditText field(String hint, boolean secret) {
-        EditText edit = new EditText(this);
-        edit.setSingleLine(true);
-        edit.setTextSize(14);
-        edit.setPadding(dp(14), 0, dp(14), 0);
-        edit.setHint(hint);
-        edit.setHintTextColor(0xFF7F929F);
-        edit.setTextColor(white);
-        if (secret) edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        edit.setBackground(rounded(0x9914212B, 10, 0xAA718796, 1));
-        return edit;
+    private void sendGoogleToken(String idToken, Button button) {
+        AuthClient.authenticateGoogle(idToken, new AuthClient.Callback() {
+            @Override public void onSuccess(String token) {
+                try {
+                    SessionStore.save(MainActivity.this, token);
+                    Toast.makeText(MainActivity.this, "Conta Google conectada.", Toast.LENGTH_SHORT).show();
+                    showGameScreen();
+                } catch (Exception storageError) {
+                    restoreGoogleButton(button, "Não foi possível proteger a sessão neste aparelho.");
+                }
+            }
+
+            @Override public void onError(String message) {
+                restoreGoogleButton(button, message);
+            }
+        });
+    }
+
+    private void restoreGoogleButton(Button button, String message) {
+        button.setEnabled(true);
+        button.setText("Continuar com Google");
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     private Button actionButton(String text, boolean primary) {
@@ -259,12 +235,6 @@ public class MainActivity extends Activity {
         drawable.setCornerRadius(dp(radius));
         if (strokeWidth > 0) drawable.setStroke(dp(strokeWidth), strokeColor);
         return drawable;
-    }
-
-    private LinearLayout.LayoutParams fieldParams() {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(48));
-        p.topMargin = dp(6);
-        return p;
     }
 
     private LinearLayout.LayoutParams matchWrap() {
