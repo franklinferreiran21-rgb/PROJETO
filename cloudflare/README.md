@@ -14,7 +14,8 @@
 | GET | `/health` | Verificar disponibilidade |
 | POST | `/register` | Criar conta e iniciar sessão |
 | POST | `/login` | Autenticar |
-| GET | `/me` | Consultar usuário da sessão |
+| GET | `/me` | Consultar usuário e nick do jogador autenticado |
+| POST | `/profile/nick` | Definir o nick do jogador (sessão Bearer obrigatória) |
 | POST | `/logout` | Revogar sessão |
 
 O corpo de cadastro/login é JSON com `username` e `password`. O cadastro exige usuário de 3 a 24 caracteres (`A-Z`, `a-z`, `0-9`, `_`) e senha com no mínimo 10 caracteres. A API retorna um token Bearer aleatório. Para rotas autenticadas, enviar `Authorization: Bearer <token>`.
@@ -42,4 +43,12 @@ O corpo de cadastro/login é JSON com `username` e `password`. O cadastro exige 
 
 ## Banco
 
-A migração inicial está em `migrations/0001_auth.sql` e já foi aplicada no D1 de produção. Não execute novamente sem necessidade.
+As migrações `migrations/0001_auth.sql`, `migrations/0002_google_auth.sql` e `migrations/0003_player_nick.sql` representam a estrutura do banco. A migração `0003_player_nick.sql` adiciona `player_nick` e um índice único com comparação sensível a maiúsculas/minúsculas. Ela já foi aplicada no D1 de produção.
+
+## Nick do jogador
+
+- Após autenticar com Google, o app consulta `GET /me`. Se `player_nick` estiver vazio, exige a escolha de um nick antes de liberar o jogo.
+- `POST /profile/nick` recebe `{ "nickname": "..." }` e exige uma sessão Bearer válida.
+- Regra: 3 a 16 caracteres, apenas letras ASCII, números e `_`.
+- O índice único do D1 usa `COLLATE BINARY`: `Franklin` e `franklin` são nomes diferentes; a mesma grafia exata não pode ser cadastrada duas vezes.
+- O nick é definido uma vez por conta; o servidor rejeita tentativas posteriores de alteração.
