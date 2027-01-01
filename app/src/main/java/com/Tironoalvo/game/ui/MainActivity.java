@@ -583,7 +583,8 @@ public class MainActivity extends Activity {
         LinearLayout sideMenu = new LinearLayout(this);
         sideMenu.setOrientation(LinearLayout.VERTICAL);
         sideMenu.setGravity(Gravity.CENTER_VERTICAL);
-        sideMenu.setPadding(0, dp(4), 0, dp(4));
+        sideMenu.setPadding(dp(8), dp(8), dp(8), dp(8));
+        sideMenu.setBackground(rounded(0xFFFFFFFF, 10, 0x00000000, 0));
         FrameLayout.LayoutParams menuParams = new FrameLayout.LayoutParams(
                 dp(138), -2, Gravity.CENTER_VERTICAL | Gravity.LEFT);
         menuParams.leftMargin = dp(12);
@@ -593,17 +594,16 @@ public class MainActivity extends Activity {
         for (String label : menuLabels) {
             TextView item = new TextView(this);
             item.setText(label);
-            item.setTextColor(0xFFE2E7EB);
+            item.setTextColor(0xFF202020);
             item.setTextSize(13);
             item.setTypeface(Typeface.DEFAULT_BOLD);
             item.setGravity(Gravity.CENTER);
             item.setSingleLine(true);
-            item.setBackground(rounded(0xA61B2935, 10, 0x665D7180, 1));
-            item.setAlpha(0.88f);
+            item.setBackgroundColor(Color.TRANSPARENT);
             item.setEnabled(false);
             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
-                    -1, dp(40));
-            itemParams.bottomMargin = dp(9);
+                    -1, dp(36));
+            itemParams.bottomMargin = dp(4);
             sideMenu.addView(item, itemParams);
         }
 
