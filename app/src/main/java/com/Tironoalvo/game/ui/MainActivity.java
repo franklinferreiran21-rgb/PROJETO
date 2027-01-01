@@ -442,9 +442,10 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams playParams = new FrameLayout.LayoutParams(dp(230), dp(58), Gravity.CENTER);
         playParams.topMargin = dp(120); root.addView(play, playParams);
         play.setOnClickListener(v -> showGameplayScreen());
-        TextView profile = new TextView(this);
-        profile.setText("G"); profile.setTextColor(0xFF4285F4); profile.setTextSize(25);
-        profile.setTypeface(Typeface.DEFAULT_BOLD); profile.setGravity(Gravity.CENTER);
+        ImageView profile = new ImageView(this);
+        profile.setImageResource(R.drawable.ic_google_logo);
+        profile.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        profile.setPadding(dp(12), dp(12), dp(12), dp(12));
         GradientDrawable avatar = new GradientDrawable(); avatar.setShape(GradientDrawable.OVAL);
         avatar.setColor(Color.WHITE); avatar.setStroke(dp(2), 0xFF56B4E9);
         profile.setBackground(avatar); profile.setElevation(dp(7));
