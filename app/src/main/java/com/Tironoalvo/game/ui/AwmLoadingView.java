@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RectF;
 import android.view.View;
 
 import java.util.ArrayList;
@@ -46,7 +45,6 @@ public class AwmLoadingView extends View {
     }
 
     @Override protected void onDetachedFromWindow() {
-        removeCallbacks(null);
         super.onDetachedFromWindow();
     }
 
