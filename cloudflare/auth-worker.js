@@ -1,6 +1,5 @@
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const LIMIT_WINDOW_SECONDS = 15 * 60;
-const DUMMY_SALT = "c2VjdXJlLWR1bW15LXNhbHQ=";
 const GOOGLE_CLIENT_ID = "842770173252-od00acupo6o5m4g6liiaasgd7qgqksh6.apps.googleusercontent.com";
 let googleJwksCache = null;
 let googleJwksExpiresAt = 0;
@@ -32,23 +31,6 @@ function fromB64url(value) {
 }
 async function sha256(value) {
   return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
-}
-async function passwordHash(password, saltText) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({
-    name: "PBKDF2",
-    salt: fromB64url(saltText),
-    iterations: 100000,
-    hash: "SHA-256",
-  }, key, 256);
-  return b64url(new Uint8Array(bits));
-}
-function safeEqual(a, b) {
-  const aa = new TextEncoder().encode(a);
-  const bb = new TextEncoder().encode(b);
-  let diff = aa.length ^ bb.length;
-  for (let i = 0; i < Math.max(aa.length, bb.length); i++) diff |= (aa[i] || 0) ^ (bb[i] || 0);
-  return diff === 0;
 }
 async function readBody(request) {
   if (!request.body) throw new Error("invalid_body");
@@ -238,47 +220,6 @@ async function handle(request, env) {
       expires_in: SESSION_SECONDS,
       user: { id: user.id, provider: "google", email: googleUser.email, name: googleUser.name },
     });
-  }
-
-  if (request.method === "POST" && url.pathname === "/register") {
-    const body = await readBody(request);
-    const username = typeof body.username === "string" ? body.username.trim() : "";
-    const password = typeof body.password === "string" ? body.password : "";
-    if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) return json({ error: "Nome de usuário deve ter 3 a 24 caracteres (letras, números e _)." }, 400);
-    if (password.length < 10 || new TextEncoder().encode(password).length > 128) return json({ error: "A senha deve ter pelo menos 10 caracteres e no máximo 128 bytes." }, 400);
-    if (!await rateLimit(request, env, username)) return json({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
-    const salt = new Uint8Array(16);
-    crypto.getRandomValues(salt);
-    const saltText = b64url(salt);
-    const hash = await passwordHash(password, saltText);
-    const id = crypto.randomUUID();
-    const now = Math.floor(Date.now() / 1000);
-    try {
-      await env.AUTH_DB.prepare(
-        "INSERT INTO users (id, username, password_salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?)"
-      ).bind(id, username, saltText, hash, now).run();
-    } catch (_) {
-      return json({ error: "Este nome de usuário já está em uso." }, 409);
-    }
-    const token = await issueSession(env, id);
-    return json({ token, token_type: "Bearer", expires_in: SESSION_SECONDS, user: { id, username } }, 201);
-  }
-
-  if (request.method === "POST" && url.pathname === "/login") {
-    const body = await readBody(request);
-    const username = typeof body.username === "string" ? body.username.trim() : "";
-    const password = typeof body.password === "string" ? body.password : "";
-    if (!/^[A-Za-z0-9_]{3,24}$/.test(username) || password.length === 0 || new TextEncoder().encode(password).length > 128) {
-      return json({ error: "Usuário ou senha inválidos." }, 400);
-    }
-    if (!await rateLimit(request, env, username)) return json({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
-    const user = await env.AUTH_DB.prepare(
-      "SELECT id, username, password_salt, password_hash FROM users WHERE username = ?"
-    ).bind(username).first();
-    const candidate = await passwordHash(password, user ? user.password_salt : DUMMY_SALT);
-    if (!user || !safeEqual(candidate, user.password_hash)) return json({ error: "Usuário ou senha inválidos." }, 401);
-    const token = await issueSession(env, user.id);
-    return json({ token, token_type: "Bearer", expires_in: SESSION_SECONDS, user: { id: user.id, username: user.username } });
   }
 
   if (request.method === "GET" && url.pathname === "/me") {
