@@ -101,7 +101,7 @@ async function authenticatedUser(request, env) {
   const tokenHash = await sha256(token);
   const now = Math.floor(Date.now() / 1000);
   const row = await env.AUTH_DB.prepare(
-    "SELECT users.id, users.username, sessions.token_hash FROM sessions " +
+    "SELECT users.id, users.username, users.player_nick, sessions.token_hash FROM sessions " +
     "JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?"
   ).bind(tokenHash, now).first();
   return row || null;
@@ -225,7 +225,41 @@ async function handle(request, env) {
   if (request.method === "GET" && url.pathname === "/me") {
     const user = await authenticatedUser(request, env);
     if (!user) return json({ error: "Sessão inválida ou expirada." }, 401);
-    return json({ user: { id: user.id, username: user.username } });
+    return json({ user: { id: user.id, username: user.username, player_nick: user.player_nick || null } });
+  }
+
+  if (request.method === "POST" && url.pathname === "/profile/nick") {
+    const user = await authenticatedUser(request, env);
+    if (!user) return json({ error: "Sessão inválida ou expirada." }, 401);
+
+    const body = await readBody(request);
+    const nickname = typeof body.nickname === "string" ? body.nickname.trim() : "";
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(nickname)) {
+      return json({ error: "O nick deve ter de 3 a 16 caracteres: letras, números ou _." }, 400);
+    }
+    if (user.player_nick) {
+      return json({ error: "Seu nick já foi definido nesta conta." }, 409);
+    }
+
+    try {
+      await env.AUTH_DB.prepare(
+        "UPDATE users SET player_nick = ? WHERE id = ? AND player_nick IS NULL"
+      ).bind(nickname, user.id).run();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (/unique constraint/i.test(message)) {
+        return json({ error: "Esse nick já está em uso. Escolha outro." }, 409);
+      }
+      throw error;
+    }
+
+    const saved = await env.AUTH_DB.prepare(
+      "SELECT player_nick FROM users WHERE id = ?"
+    ).bind(user.id).first();
+    if (!saved || saved.player_nick !== nickname) {
+      return json({ error: "Não foi possível salvar esse nick. Tente outro." }, 409);
+    }
+    return json({ ok: true, player_nick: saved.player_nick });
   }
 
   if (request.method === "POST" && url.pathname === "/logout") {
