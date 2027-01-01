@@ -174,7 +174,6 @@ async function verifyGoogleIdToken(idToken) {
   if (!issuerValid || !audienceValid || !Number.isFinite(claims.exp) || claims.exp <= now ||
       !Number.isFinite(claims.iat) || claims.iat > now + 300 ||
       typeof claims.sub !== "string" || claims.sub.length < 1 || claims.sub.length > 255) return null;
-  if (Array.isArray(claims.aud) && claims.azp !== GOOGLE_CLIENT_ID) return null;
   if (claims.email_verified !== true && claims.email_verified !== "true") return null;
   return {
     sub: claims.sub,
@@ -211,11 +210,13 @@ async function handle(request, env) {
       const id = crypto.randomUUID();
       const now = Math.floor(Date.now() / 1000);
       const username = "google_" + googleUser.sub;
+      const unusableSalt = b64url(crypto.getRandomValues(new Uint8Array(16)));
+      const unusablePasswordHash = b64url(crypto.getRandomValues(new Uint8Array(32)));
       try {
         await env.AUTH_DB.prepare(
           "INSERT INTO users (id, username, password_salt, password_hash, created_at, google_sub, email, display_name) " +
           "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-        ).bind(id, username, "google-provider", "google-provider", now,
+        ).bind(id, username, unusableSalt, unusablePasswordHash, now,
           googleUser.sub, googleUser.email, googleUser.name).run();
       } catch (error) {
         user = await env.AUTH_DB.prepare(
