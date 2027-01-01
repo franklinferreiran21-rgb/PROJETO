@@ -79,6 +79,10 @@ public final class EconomyClient {
                 connection.setRequestProperty("Authorization", "Bearer " + token);
                 connection.setRequestProperty("Accept", "application/json");
 
+                if (idempotencyKey != null) {
+                    connection.setRequestProperty("Idempotency-Key", idempotencyKey);
+                }
+
                 if (body != null) {
                     connection.setDoOutput(true);
                     connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
@@ -88,10 +92,6 @@ public final class EconomyClient {
                         output.write(bytes);
                     }
                 }
-                if (idempotencyKey != null) {
-                    connection.setRequestProperty("Idempotency-Key", idempotencyKey);
-                }
-
                 int status = connection.getResponseCode();
                 InputStream stream = status >= 200 && status < 300
                         ? connection.getInputStream() : connection.getErrorStream();
