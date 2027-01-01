@@ -131,7 +131,7 @@ async function handle(request, env) {
     const body = await readBody(request);
     const username = typeof body.username === "string" ? body.username.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    if (!/^[A-Za-z0-9_]{3,24}$/g.test(username)) return json({ error: "Nome de usuário deve ter 3 a 24 caracteres (letras, números e _)." }, 400);
+    if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) return json({ error: "Nome de usuário deve ter 3 a 24 caracteres (letras, números e _)." }, 400);
     if (password.length < 10 || new TextEncoder().encode(password).length > 128) return json({ error: "A senha deve ter pelo menos 10 caracteres e no máximo 128 bytes." }, 400);
     if (!await rateLimit(request, env, username)) return json({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
     const salt = new Uint8Array(16);
