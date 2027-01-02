@@ -590,8 +590,8 @@ public class MainActivity extends Activity {
         LinearLayout sideMenu = new LinearLayout(this);
         sideMenu.setOrientation(LinearLayout.VERTICAL);
         sideMenu.setGravity(Gravity.CENTER_VERTICAL);
-        sideMenu.setPadding(dp(8), dp(8), dp(8), dp(8));
-        sideMenu.setBackgroundColor(Color.WHITE);
+        sideMenu.setPadding(0, 0, 0, 0);
+        sideMenu.setBackgroundColor(Color.TRANSPARENT);
         FrameLayout.LayoutParams menuParams = new FrameLayout.LayoutParams(
                 dp(138), -2, Gravity.CENTER_VERTICAL | Gravity.LEFT);
         menuParams.leftMargin = dp(12);
@@ -606,7 +606,7 @@ public class MainActivity extends Activity {
             item.setTypeface(Typeface.DEFAULT_BOLD);
             item.setGravity(Gravity.CENTER);
             item.setSingleLine(true);
-            item.setBackgroundColor(Color.TRANSPARENT);
+            item.setBackgroundColor(Color.WHITE);
             boolean missionsEnabled = "Missões".equals(label);
             item.setEnabled(missionsEnabled);
             item.setAlpha(missionsEnabled ? 1f : 0.55f);
