@@ -591,7 +591,7 @@ public class MainActivity extends Activity {
         sideMenu.setOrientation(LinearLayout.VERTICAL);
         sideMenu.setGravity(Gravity.CENTER_VERTICAL);
         sideMenu.setPadding(dp(8), dp(8), dp(8), dp(8));
-        sideMenu.setBackground(rounded(0xFFFFFFFF, 10, 0x00000000, 0));
+        sideMenu.setBackgroundColor(Color.WHITE);
         FrameLayout.LayoutParams menuParams = new FrameLayout.LayoutParams(
                 dp(138), -2, Gravity.CENTER_VERTICAL | Gravity.LEFT);
         menuParams.leftMargin = dp(12);
