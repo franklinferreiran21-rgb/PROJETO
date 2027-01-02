@@ -613,7 +613,7 @@ public class MainActivity extends Activity {
             if (missionsEnabled) item.setOnClickListener(v -> showMissionsScreen());
             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
                     -1, dp(36));
-            itemParams.bottomMargin = dp(4);
+            itemParams.bottomMargin = dp(12);
             sideMenu.addView(item, itemParams);
         }
 
